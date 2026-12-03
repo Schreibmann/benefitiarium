@@ -1,13 +1,14 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, type Page, type Route, test } from '@playwright/test';
+import { expect, type Locator, type Page, type Route, type TestInfo, test } from '@playwright/test';
+import { assertUnchanged, driveBeforeTest, observe } from '@variance-authority/playwright-test';
+import { visualSourceIndex } from './variance-source.js';
 
 const VIEWPORT: { width: number; height: number } = { width: 1440, height: 900 };
-const SNAPSHOT_DIR = join(
-  dirname(fileURLToPath(import.meta.url)),
-  'visual-regression.spec.ts-snapshots',
-);
+const SPEC_DIR = dirname(fileURLToPath(import.meta.url));
+const SNAPSHOT_DIR = join(SPEC_DIR, 'visual-regression.spec.ts-snapshots');
+const VA_BASELINES_DIR = join(SPEC_DIR, '..', '.variance', 'baselines');
 
 const STOPPED_LIVE: {
   status: 'STOPPED';
@@ -28,6 +29,7 @@ const STOPPED_LIVE: {
 };
 
 type ThemeMode = 'dark' | 'light';
+type UpdateSnapshots = 'all' | 'none' | 'missing' | 'changed';
 
 function snapshotFileName(name: string): string {
   return `${name}-chromium-${process.platform}.png`;
@@ -37,16 +39,32 @@ function hasBaseline(name: string): boolean {
   return existsSync(join(SNAPSHOT_DIR, snapshotFileName(name)));
 }
 
-function shouldSkipMissingBaseline(
-  name: string,
-  updateSnapshots: 'all' | 'none' | 'missing' | 'changed',
-): boolean {
+/** Default VA path `{title}/{name}-{engine}` with subjectId `landing/dark` → `landing/dark-chromium.webp`. */
+function vaBaselineFile(subjectId: string): string {
+  const parts = subjectId.split('/').filter((part) => part !== '');
+  const name = parts.at(-1) ?? subjectId;
+  const titleParts = parts.slice(0, -1);
+  return join(VA_BASELINES_DIR, ...titleParts, `${name}-chromium.webp`);
+}
+
+function hasVaBaseline(subjectId: string): boolean {
+  return existsSync(vaBaselineFile(subjectId));
+}
+
+function shouldSkipMissingBaseline(name: string, updateSnapshots: UpdateSnapshots): boolean {
   if (hasBaseline(name)) {
     return false;
   }
   // Allow baseline creation only via explicit update (`--update-snapshots` → all/changed).
   // For 'none' and Playwright's default 'missing', skip so CI stays green without
   // every OS PNG committed yet (see docs/ui/VISUAL_REGRESSION.md).
+  return updateSnapshots !== 'all' && updateSnapshots !== 'changed';
+}
+
+function shouldSkipMissingVaBaseline(subjectId: string, updateSnapshots: UpdateSnapshots): boolean {
+  if (hasVaBaseline(subjectId)) {
+    return false;
+  }
   return updateSnapshots !== 'all' && updateSnapshots !== 'changed';
 }
 
@@ -93,10 +111,34 @@ async function prepareStablePage(page: Page, theme: ThemeMode): Promise<void> {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize(VIEWPORT);
   await mockStableApis(page);
+  // Freeze Date / reduced-motion for VA observe (same recipe as varianceFixtures).
+  await driveBeforeTest(page);
 }
 
 async function assertTheme(page: Page, theme: ThemeMode): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+async function assertVarianceUnchanged(
+  page: Page,
+  locator: Locator,
+  testInfo: TestInfo,
+  subjectId: string,
+): Promise<void> {
+  if (shouldSkipMissingVaBaseline(subjectId, testInfo.config.updateSnapshots)) {
+    testInfo.annotations.push({
+      type: 'variance-skip',
+      description: `Missing VA baseline ${vaBaselineFile(subjectId)}. Run: pnpm --filter @moex/web test:e2e:visual:accept`,
+    });
+    return;
+  }
+
+  const observation = await observe(page, locator, testInfo, {
+    subjectId,
+    source: visualSourceIndex,
+    baselines: VA_BASELINES_DIR,
+  });
+  assertUnchanged(observation, { source: visualSourceIndex });
 }
 
 test.describe('Visual regression (UI-017)', () => {
@@ -110,12 +152,14 @@ test.describe('Visual regression (UI-017)', () => {
     await prepareStablePage(page, 'dark');
     await page.goto('/');
     await assertTheme(page, 'dark');
-    await expect(page.locator('#landing-main')).toBeVisible();
+    const main = page.locator('#landing-main');
+    await expect(main).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page).toHaveScreenshot('landing-dark.png', {
       animations: 'disabled',
       caret: 'hide',
     });
+    await assertVarianceUnchanged(page, main, testInfo, 'landing/dark');
   });
 
   test('Landing light', async ({ page }, testInfo) => {
@@ -126,12 +170,14 @@ test.describe('Visual regression (UI-017)', () => {
     await prepareStablePage(page, 'light');
     await page.goto('/');
     await assertTheme(page, 'light');
-    await expect(page.locator('#landing-main')).toBeVisible();
+    const main = page.locator('#landing-main');
+    await expect(main).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page).toHaveScreenshot('landing-light.png', {
       animations: 'disabled',
       caret: 'hide',
     });
+    await assertVarianceUnchanged(page, main, testInfo, 'landing/light');
   });
 
   test('Dashboard overview dark', async ({ page }, testInfo) => {
@@ -142,6 +188,7 @@ test.describe('Visual regression (UI-017)', () => {
     await prepareStablePage(page, 'dark');
     await page.goto('/app');
     await assertTheme(page, 'dark');
+    const overview = page.locator('.dash-overview');
     await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
     await expect(page).toHaveScreenshot('dashboard-dark.png', {
@@ -149,6 +196,7 @@ test.describe('Visual regression (UI-017)', () => {
       caret: 'hide',
       mask: [page.locator('.dash-overview__date')],
     });
+    await assertVarianceUnchanged(page, overview, testInfo, 'dashboard/dark');
   });
 
   test('Dashboard overview light', async ({ page }, testInfo) => {
@@ -159,6 +207,7 @@ test.describe('Visual regression (UI-017)', () => {
     await prepareStablePage(page, 'light');
     await page.goto('/app');
     await assertTheme(page, 'light');
+    const overview = page.locator('.dash-overview');
     await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
     await expect(page).toHaveScreenshot('dashboard-light.png', {
@@ -166,5 +215,6 @@ test.describe('Visual regression (UI-017)', () => {
       caret: 'hide',
       mask: [page.locator('.dash-overview__date')],
     });
+    await assertVarianceUnchanged(page, overview, testInfo, 'dashboard/light');
   });
 });

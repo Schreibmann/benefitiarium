@@ -13,3 +13,7 @@ Thumbs.db
 .vite/
 playwright-report/
 test-results/
+# Variance Authority run cache; keep approved baselines tracked.
+apps/web/.variance/*
+!apps/web/.variance/baselines/
+!apps/web/.variance/baselines/**
