@@ -108,6 +108,21 @@ export const envSchema = z.object({
   /** Forum topic thread id for platform error logs. */
   TELEGRAM_TOPIC_ERRORS: z.string().default(''),
   NOTIFIER_POLL_MS: z.coerce.number().int().positive().default(2000),
+  /**
+   * Fibonacci pivot worker (ADR Phase 4).
+   * Poll intervals are calendar-aware retries (not fixed midnight); jobs stay
+   * idempotent via DB upsert uniqueness.
+   */
+  FIB_PIVOT_DAILY_POLL_MS: z.coerce.number().int().positive().default(900_000),
+  FIB_PIVOT_WEEKLY_POLL_MS: z.coerce.number().int().positive().default(3_600_000),
+  FIB_PIVOT_RECONCILE_POLL_MS: z.coerce.number().int().positive().default(21_600_000),
+  FIB_PIVOT_DAILY_LOOKBACK_DAYS: z.coerce.number().int().positive().default(5),
+  FIB_PIVOT_WEEKLY_LOOKBACK_DAYS: z.coerce.number().int().positive().default(28),
+  FIB_PIVOT_RECONCILE_LOOKBACK_DAYS: z.coerce.number().int().positive().default(14),
+  /** Optional CSV of instrument UIDs; empty → broker favorites universe. */
+  FIB_PIVOT_INSTRUMENT_UIDS: z.string().default(''),
+  FIB_PIVOT_MAX_RETRIES: z.coerce.number().int().nonnegative().default(3),
+  FIB_PIVOT_RETRY_BASE_MS: z.coerce.number().int().positive().default(500),
 });
 
 export type AppEnv = z.infer<typeof envSchema>;
