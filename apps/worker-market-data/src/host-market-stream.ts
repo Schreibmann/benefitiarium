@@ -12,13 +12,13 @@ import { createLogger } from '@moex/observability';
 import {
   type CandleRepository,
   createCandleRepository,
+  createCandleStreamMaterializer,
   createInstrumentRepository,
   createMemoryCandleRepository,
   createPsqlDbClient,
   type DbClient,
   type InstrumentRepository,
 } from '@moex/persistence';
-import { createCandleStreamMaterializer } from './candle-stream-materializer.js';
 
 async function canReachPostgres(db: DbClient): Promise<boolean> {
   try {

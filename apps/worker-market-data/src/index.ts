@@ -1,3 +1,4 @@
+import { INTERNAL_HUB_PREFIX } from '@moex/broker-tinvest';
 import { applyLocalEnvFile, loadEnv } from '@moex/config';
 import { createLogger } from '@moex/observability';
 import { hostMarketStream } from './host-market-stream.js';
@@ -21,7 +22,7 @@ async function main(): Promise<void> {
   logger.info('worker-market-data stream host listening', {
     port,
     tradingMode: env.TRADING_MODE,
-    internalPath: '/internal/v1/market-stream',
+    internalPath: INTERNAL_HUB_PREFIX,
   });
 
   let shuttingDown = false;

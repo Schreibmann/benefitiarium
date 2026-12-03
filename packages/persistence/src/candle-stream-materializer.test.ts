@@ -1,12 +1,14 @@
-import type { CanonicalStreamCandle } from '@moex/broker-tinvest';
 import { parseInstrumentId } from '@moex/domain';
-import { createMemoryCandleRepository } from '@moex/persistence';
 import { describe, expect, it } from 'vitest';
-import { createCandleStreamMaterializer } from './candle-stream-materializer.js';
+import {
+  type CandleStreamPersistInput,
+  createCandleStreamMaterializer,
+} from './candle-stream-materializer.js';
+import { createMemoryCandleRepository } from './repos/candles.js';
 
 const INSTRUMENT_ID = parseInstrumentId('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee');
 
-function sampleCandle(overrides: Partial<CanonicalStreamCandle> = {}): CanonicalStreamCandle {
+function sampleCandle(overrides: Partial<CandleStreamPersistInput> = {}): CandleStreamPersistInput {
   return {
     instrumentUid: 'uid-brz5',
     interval: '5m',
@@ -16,16 +18,10 @@ function sampleCandle(overrides: Partial<CanonicalStreamCandle> = {}): Canonical
     low: '99',
     close: '100.5',
     volumeLots: '10',
-    volumeBuyLots: null,
-    volumeSellLots: null,
     deliveryMode: 'WAITING_CLOSE',
     barState: 'CLOSE_EMITTED',
-    waitingClose: true,
     candleSource: 'EXCHANGE',
     lastTradeTs: '2026-11-16T10:04:59.000Z',
-    figi: null,
-    ticker: 'BRZ5',
-    classCode: 'SPBFUT',
     receivedAt: '2026-11-16T10:05:00.100Z',
     revision: 1,
     eventHash: 'evt-1',
