@@ -1,8 +1,8 @@
 import type { MarketDataProvider } from '@moex/contracts';
+import type { LiveRuntime } from '@moex/live';
 import type { FavoritesRepository } from '@moex/persistence';
 import type { FastifyInstance } from 'fastify';
 import { withFavoritesDayChange } from './favorites-day-change.js';
-import type { LiveRuntime } from './live-runtime.js';
 
 export async function registerLiveRoutes(
   app: FastifyInstance,

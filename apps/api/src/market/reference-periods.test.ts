@@ -1,6 +1,6 @@
 import type { ReferencePeriodOHLC } from '@moex/indicators';
+import { tradingPeriodsFromReference } from '@moex/live';
 import { describe, expect, it } from 'vitest';
-import { tradingPeriodsFromReference } from './reference-periods.js';
 
 function source(day: string, nextDay: string): ReferencePeriodOHLC {
   return {

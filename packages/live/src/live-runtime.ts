@@ -3,6 +3,7 @@ import {
   type CanonicalStreamCandle,
   formatProviderSubscriptionKey,
   isStreamCandleInterval,
+  type MarketStreamHub,
   type StreamCandleInterval,
 } from '@moex/broker-tinvest';
 import type {
@@ -10,16 +11,15 @@ import type {
   LiveRuntimeStateRepository,
   LiveSignalsRepository,
 } from '@moex/persistence';
-import type { LiveCandleStreamLog } from '../market/live-candle-stream-log.js';
-import type { MarketStreamHub } from '../market/market-stream-hub.js';
-import type { TelegramTopicPublisher } from '../notifications/telegram-topic-publisher.js';
 import {
   type ClosedBarEvaluator,
   createNullClosedBarEvaluator,
   type LiveSignalCandidate,
 } from './closed-bar-evaluator.js';
 import type { LevelAlert } from './level-alert-engine.js';
+import type { LiveCandleStreamLog } from './live-candle-stream-log.js';
 import type { TelegramNotifier } from './telegram-notifier.js';
+import type { TelegramTopicPublisher } from './telegram-topic-publisher.js';
 
 export type LiveAlertsEvaluator = (
   candle: CanonicalStreamCandle,

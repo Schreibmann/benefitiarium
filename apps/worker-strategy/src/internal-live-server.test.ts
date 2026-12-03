@@ -1,6 +1,6 @@
+import type { LiveRuntime, LiveRuntimeSnapshot } from '@moex/live';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createInternalLiveServer } from './internal-live-server.js';
-import type { LiveRuntime, LiveRuntimeSnapshot } from './live/live-runtime.js';
 
 function snapshot(overrides?: Partial<LiveRuntimeSnapshot>): LiveRuntimeSnapshot {
   return {

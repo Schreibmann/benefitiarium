@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { LiveRuntime } from '@moex/live';
 import { INTERNAL_LIVE_PREFIX } from './internal-live-protocol.js';
-import type { LiveRuntime } from './live/live-runtime.js';
 
 export type InternalLiveServer = {
   server: Server;

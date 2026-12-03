@@ -7,8 +7,8 @@ import {
   type StreamCandleInterval,
   type StreamSubscriptionAck,
 } from '@moex/broker-tinvest';
+import { createLiveCandleStreamLog, type LiveCandleStreamLog } from '@moex/live';
 import { attachInternalWebSocketServer, type InternalWebSocket } from './internal-websocket.js';
-import { createLiveCandleStreamLog, type LiveCandleStreamLog } from './live-candle-stream-log.js';
 import type { MarketStreamHub } from './market-stream-hub.js';
 
 export type ChartLiveGateway = {

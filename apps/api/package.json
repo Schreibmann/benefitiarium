@@ -18,6 +18,7 @@
     "@moex/decimal": "workspace:*",
     "@moex/domain": "workspace:*",
     "@moex/indicators": "workspace:*",
+    "@moex/live": "workspace:*",
     "@moex/observability": "workspace:*",
     "@moex/persistence": "workspace:*",
     "@moex/sandbox-management": "workspace:*",

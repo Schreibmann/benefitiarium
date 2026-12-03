@@ -1,4 +1,4 @@
-import type { LiveRuntime, LiveRuntimeSnapshot, LiveRuntimeStatus } from './live-runtime.js';
+import type { LiveRuntime, LiveRuntimeSnapshot, LiveRuntimeStatus } from '@moex/live';
 
 const LIVE_PREFIX = '/internal/v1/live';
 

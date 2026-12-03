@@ -47,6 +47,9 @@ importers:
       '@moex/indicators':
         specifier: workspace:*
         version: link:../../packages/indicators
+      '@moex/live':
+        specifier: workspace:*
+        version: link:../../packages/live
       '@moex/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -225,6 +228,9 @@ importers:
       '@moex/indicators':
         specifier: workspace:*
         version: link:../../packages/indicators
+      '@moex/live':
+        specifier: workspace:*
+        version: link:../../packages/live
       '@moex/observability':
         specifier: workspace:*
         version: link:../../packages/observability
@@ -376,6 +382,37 @@ importers:
       '@moex/persistence':
         specifier: workspace:*
         version: link:../persistence
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+
+  packages/live:
+    dependencies:
+      '@moex/broker-tinvest':
+        specifier: workspace:*
+        version: link:../broker-tinvest
+      '@moex/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@moex/decimal':
+        specifier: workspace:*
+        version: link:../decimal
+      '@moex/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@moex/indicators':
+        specifier: workspace:*
+        version: link:../indicators
+      '@moex/observability':
+        specifier: workspace:*
+        version: link:../observability
+      '@moex/persistence':
+        specifier: workspace:*
+        version: link:../persistence
+      '@moex/strategy-engine':
+        specifier: workspace:*
+        version: link:../strategy-engine
     devDependencies:
       '@types/node':
         specifier: ^22.20.5

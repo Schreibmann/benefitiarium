@@ -22,9 +22,9 @@ import {
   updateBreakoutRetestSetup,
   updateTrendPullbackSetup,
 } from '@moex/strategy-engine';
-import { getFibonacciPivots } from '../market/fibonacci-pivot-service.js';
-import { getHorizontalVolume } from '../market/horizontal-volume-service.js';
 import type { ClosedBarEvaluator, LiveSignalCandidate } from './closed-bar-evaluator.js';
+import { getFibonacciPivots } from './fibonacci-pivot-service.js';
+import { getHorizontalVolume } from './horizontal-volume-service.js';
 import type { AlertLevel, LevelAlert, LevelAlertEngine } from './level-alert-engine.js';
 
 const CONFIG_VERSION = `live-tse-${TRADING_SIGNAL_ENGINE_ALGORITHM_VERSION}`;
