@@ -1,0 +1,82 @@
+.instrument-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.instrument-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.instrument-page__eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.instrument-page__heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-2xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.instrument-page__lede {
+  margin: 0;
+  max-width: 44rem;
+  color: var(--text-secondary);
+}
+
+.instrument-page__chart-card .ui-card__body {
+  padding: var(--space-4);
+}
+
+.instrument-page__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.instrument-page__tab {
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-weight: var(--font-weight-medium);
+}
+
+.instrument-page__tab--active {
+  border-color: var(--brand-primary);
+  background: var(--brand-soft);
+  color: var(--brand-primary);
+}
+
+.instrument-page__panel {
+  min-height: 8rem;
+}
+
+.instrument-page__spec {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.instrument-page__spec dt {
+  margin: 0 0 var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.instrument-page__spec dd {
+  margin: 0;
+  font-weight: var(--font-weight-medium);
+}

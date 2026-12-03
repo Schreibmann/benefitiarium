@@ -34,9 +34,9 @@ export const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   {
     id: 'instrument-history',
     title: 'Открыть инструмент и загрузить историю',
-    description: 'Страница инструмента появится вместе с market/chart контрактами.',
-    href: '/app/analytics',
-    ctaLabel: 'К аналитике',
+    description: 'Выберите контракт на рынке и загрузите историю на странице инструмента.',
+    href: '/app/market',
+    ctaLabel: 'К рынку',
   },
   {
     id: 'first-strategy',

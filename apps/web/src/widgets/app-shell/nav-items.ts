@@ -69,5 +69,8 @@ export function pageTitleForPath(pathname: string): string {
   if (item.id === 'overview') {
     return 'Обзор';
   }
+  if (item.id === 'market' && pathname.startsWith('/app/market/')) {
+    return 'Инструмент';
+  }
   return item.label;
 }

@@ -1,6 +1,10 @@
 import { useStore } from '@nanostores/react';
 import { Chart } from '@tanstack/charts/react';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Button } from '../../shared/ui/Button.js';
+import { Spinner } from '../../shared/ui/LoadingState.js';
+import { MarketStatusBadge } from '../../shared/ui/MarketStatusBadge.js';
+import { realtimeControlView } from '../market/realtime-control.js';
 import { type ChartApiClient, createChartApiClient } from './api-client';
 import {
   buildPriceChartDefinition,
@@ -45,9 +49,20 @@ import {
   useLiveCandleSubscription,
 } from './use-live-candle-subscription';
 
+export type PriceChartPathBase = '/charts' | '/app/market';
+export type PriceChartVariant = 'standalone' | 'embedded';
+export type PriceChartRealtimeControl = 'auto' | 'manual';
+
 type Props = {
   client?: ChartApiClient;
   initialTicker?: string;
+  /** URL prefix for instrument changes. Default `/charts`. */
+  pathBase?: PriceChartPathBase;
+  /** `embedded` lives inside App Shell instrument page. */
+  variant?: PriceChartVariant;
+  /** `manual` exposes Start/Stop (instrument page); `auto` keeps chart-lab behaviour. */
+  realtimeControl?: PriceChartRealtimeControl;
+  onTickerChange?: (ticker: string) => void;
 };
 
 const CATEGORY_OPTIONS: Array<{ value: FuturesListCategory; label: string }> = [
@@ -81,8 +96,8 @@ function volumeProfileRange(timeframe: ChartTimeframe): { from: string; to: stri
   return { from: from.toISOString(), to: to.toISOString() };
 }
 
-function updateChartPath(ticker: string): void {
-  const path = `/charts/${encodeURIComponent(ticker)}`;
+function updateChartPath(pathBase: PriceChartPathBase, ticker: string): void {
+  const path = `${pathBase}/${encodeURIComponent(ticker)}`;
   window.history.pushState({}, '', path);
 }
 
@@ -106,6 +121,9 @@ function formatCurrentPrice(value: number): string {
 export function PriceChartApp(props: Props) {
   const client = useMemo(() => props.client ?? createChartApiClient(), [props.client]);
   const initialTicker = props.initialTicker ?? 'NG-12.26';
+  const pathBase = props.pathBase ?? '/charts';
+  const variant = props.variant ?? 'standalone';
+  const realtimeControl = props.realtimeControl ?? 'auto';
   const persistedCatalog = useStore(futuresCatalogPersistent);
   const catalogStatus = useStore(futuresCatalogStatus);
   const [ticker, setTicker] = useState(initialTicker);
@@ -117,7 +135,13 @@ export function PriceChartApp(props: Props) {
   const [horizontalVolume, setHorizontalVolume] = useState<HorizontalVolumeApiResponse | null>(
     null,
   );
+  const [realtimeWanted, setRealtimeWanted] = useState(realtimeControl === 'auto');
   const [loading, setLoading] = useState(false);
+  const onTickerChange = props.onTickerChange;
+
+  useEffect(() => {
+    onTickerChange?.(ticker);
+  }, [ticker, onTickerChange]);
   const [error, setError] = useState<string | null>(null);
   const [xWindow, setXWindow] = useState<ChartXWindow>({ start: -0.5, end: 0.5 });
   const [plotWidth, setPlotWidth] = useState(0);
@@ -220,7 +244,7 @@ export function PriceChartApp(props: Props) {
       );
       const cachedTicker = pickTickerForCategory(cachedFamilies, initialTicker);
       setTicker(cachedTicker);
-      updateChartPath(cachedTicker);
+      updateChartPath(pathBase, cachedTicker);
       const earlyRefreshStarted = cachedFamilies.length > 0;
       if (earlyRefreshStarted) {
         void refresh(cachedTicker, '5m');
@@ -236,7 +260,7 @@ export function PriceChartApp(props: Props) {
       );
       const nextTicker = pickTickerForCategory(nextFamilies, cachedTicker);
       setTicker(nextTicker);
-      updateChartPath(nextTicker);
+      updateChartPath(pathBase, nextTicker);
       if (
         shouldRefreshAfterCatalog({
           earlyRefreshStarted,
@@ -247,7 +271,7 @@ export function PriceChartApp(props: Props) {
         void refresh(nextTicker, '5m');
       }
     })();
-  }, [client, initialTicker]);
+  }, [client, initialTicker, pathBase]);
 
   const sessionCandles = useMemo(() => toSessionCandles(candles), [candles]);
   const xExtent = useMemo(
@@ -308,11 +332,19 @@ export function PriceChartApp(props: Props) {
     setCandles((prev) => upsertLiveCandle(prev, event));
   });
 
+  const liveEnabled = instrument !== null && (realtimeControl === 'auto' ? true : realtimeWanted);
+
   const live = useLiveCandleSubscription({
     instrumentUid: instrument?.instrumentUid ?? null,
     interval: timeframe,
-    enabledByUser: instrument !== null,
+    enabledByUser: liveEnabled,
     onCandleEvent: onLiveCandle,
+  });
+
+  const realtimeView = realtimeControlView({
+    wanted: realtimeControl === 'auto' ? instrument !== null : realtimeWanted,
+    status: live.status,
+    error: live.error,
   });
 
   useEffect(() => {
@@ -360,9 +392,19 @@ export function PriceChartApp(props: Props) {
 
   const currentPrice = candles.length > 0 ? candles[candles.length - 1]?.Close : undefined;
   const title = instrument !== null ? `${instrument.ticker} · ${instrument.name}` : 'Price chart';
+  const rootClass = variant === 'embedded' ? 'price-chart price-chart--embedded' : 'price-chart';
+  const lastLiveLabel =
+    live.lastReceivedAt !== null
+      ? new Intl.DateTimeFormat('ru-RU', {
+          timeZone: 'Europe/Moscow',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+        }).format(new Date(live.lastReceivedAt))
+      : null;
 
-  return (
-    <main className="price-chart">
+  const chartBody = (
+    <>
       <header className="price-chart__header">
         <div>
           <h1 className="price-chart__title">
@@ -371,11 +413,33 @@ export function PriceChartApp(props: Props) {
               <span className="price-chart__price">{formatCurrentPrice(currentPrice)}</span>
             ) : null}
           </h1>
-          <p>
-            <a href="/">Home</a>
-            {' · '}
-            <a href="/admin/sandbox">Sandbox Admin</a>
-          </p>
+          {instrument !== null ? (
+            <p className="price-chart__meta">
+              {instrument.assetType}
+              {realtimeControl === 'manual' ? (
+                <>
+                  {' · '}
+                  <MarketStatusBadge status={realtimeView.marketStatus} />
+                  {lastLiveLabel !== null ? ` · last tick ${lastLiveLabel} MSK` : null}
+                </>
+              ) : null}
+            </p>
+          ) : null}
+          {variant === 'standalone' ? (
+            <p>
+              <a href="/">Home</a>
+              {' · '}
+              <a href="/app/market">Market</a>
+              {' · '}
+              <a href="/admin/sandbox">Sandbox Admin</a>
+            </p>
+          ) : (
+            <p className="price-chart__meta">
+              <a href="/app/market">← К рынку</a>
+              {' · '}
+              <a href={`/charts/${encodeURIComponent(ticker)}`}>Открыть chart-lab</a>
+            </p>
+          )}
         </div>
         <div className="price-chart__controls">
           <label>
@@ -397,7 +461,10 @@ export function PriceChartApp(props: Props) {
                 const nextFamilies = familiesForCategory(persistedCatalog.categories, value);
                 const nextTicker = pickTickerForCategory(nextFamilies, ticker);
                 setTicker(nextTicker);
-                updateChartPath(nextTicker);
+                updateChartPath(pathBase, nextTicker);
+                if (realtimeControl === 'manual') {
+                  setRealtimeWanted(false);
+                }
                 void refresh(nextTicker, timeframe);
               }}
             >
@@ -420,7 +487,10 @@ export function PriceChartApp(props: Props) {
                   return;
                 }
                 setTicker(nextTicker);
-                updateChartPath(nextTicker);
+                updateChartPath(pathBase, nextTicker);
+                if (realtimeControl === 'manual') {
+                  setRealtimeWanted(false);
+                }
                 void refresh(nextTicker, timeframe);
               }}
             >
@@ -454,6 +524,9 @@ export function PriceChartApp(props: Props) {
                   return;
                 }
                 setTimeframe(value);
+                if (realtimeControl === 'manual') {
+                  setRealtimeWanted(false);
+                }
                 void refresh(ticker, value, { preserveViewport: true });
               }}
             >
@@ -469,6 +542,29 @@ export function PriceChartApp(props: Props) {
           >
             Reset zoom
           </button>
+          {realtimeControl === 'manual' ? (
+            <Button
+              type="button"
+              size="sm"
+              variant={realtimeView.actionIsStart ? 'primary' : 'secondary'}
+              disabled={instrument === null || realtimeView.busy}
+              onClick={() => {
+                if (realtimeView.actionIsStart) {
+                  setRealtimeWanted(true);
+                  return;
+                }
+                setRealtimeWanted(false);
+              }}
+            >
+              {realtimeView.busy ? (
+                <>
+                  <Spinner label={realtimeView.buttonLabel} /> {realtimeView.buttonLabel}
+                </>
+              ) : (
+                realtimeView.buttonLabel
+              )}
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -477,7 +573,10 @@ export function PriceChartApp(props: Props) {
       {listRefreshing ? <p className="price-chart__meta">Updating futures list…</p> : null}
 
       {error ? <p className="price-chart__error">{error}</p> : null}
-      {live.error ? (
+      {realtimeView.detail !== null && realtimeControl === 'manual' ? (
+        <p className="price-chart__error">{realtimeView.detail}</p>
+      ) : null}
+      {live.error !== null && realtimeControl === 'auto' ? (
         <p className="price-chart__error">
           Chart realtime: {live.error.code} — {live.error.message}
         </p>
@@ -495,13 +594,23 @@ export function PriceChartApp(props: Props) {
             <Chart
               definition={definition}
               ariaLabel={`${instrument?.ticker ?? ticker} ${timeframe} candlestick chart with Fibonacci pivots and horizontal volume`}
-              height={520}
+              height={variant === 'embedded' ? 480 : 520}
               {...(plotWidth > 0 ? { width: plotWidth } : {})}
               className="price-chart__plot"
             />
           </div>
         ) : null}
       </div>
-    </main>
+    </>
   );
+
+  if (variant === 'embedded') {
+    return (
+      <section className={rootClass} aria-label="Instrument chart">
+        {chartBody}
+      </section>
+    );
+  }
+
+  return <main className={rootClass}>{chartBody}</main>;
 }

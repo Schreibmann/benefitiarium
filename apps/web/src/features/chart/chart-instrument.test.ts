@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findContractContextInCatalog,
   findContractInCatalog,
   instrumentFromContract,
   pickTickerForCategory,
@@ -54,6 +55,17 @@ describe('chart-instrument', () => {
       name: 'Brent Dec 26',
       assetType: 'futures',
     });
+  });
+
+  it('resolves family context for the instrument page overview', () => {
+    const ctx = findContractContextInCatalog(sampleCatalog, 'BRF7');
+    expect(ctx).not.toBeNull();
+    if (ctx === null) {
+      return;
+    }
+    expect(ctx.category).toBe('commodity');
+    expect(ctx.family.family).toBe('BR');
+    expect(ctx.contract.role).toBe('next');
   });
 
   it('picks the preferred ticker when present in the category', () => {

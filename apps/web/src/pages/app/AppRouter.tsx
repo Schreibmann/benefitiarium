@@ -1,4 +1,7 @@
 import { BacktestingPage } from '../../features/backtesting/BacktestingPage.js';
+import { InstrumentPage } from '../../features/market/InstrumentPage.js';
+import { MarketPage } from '../../features/market/MarketPage.js';
+import { parseMarketTicker } from '../../features/market/market-path.js';
 import { SignalsPage } from '../../features/signals/SignalsPage.js';
 import { StrategiesPage } from '../../features/strategies/StrategiesPage.js';
 import { PortfolioPage } from '../../features/trading/PortfolioPage.js';
@@ -16,6 +19,13 @@ function sectionBody(pathname: string) {
   const item = matchNavItem(pathname);
   if (item === null || item.id === 'overview') {
     return <DashboardOverviewPage />;
+  }
+  if (item.id === 'market') {
+    const ticker = parseMarketTicker(pathname);
+    if (ticker !== null) {
+      return <InstrumentPage initialTicker={ticker} />;
+    }
+    return <MarketPage />;
   }
   if (item.id === 'signals') {
     return <SignalsPage />;

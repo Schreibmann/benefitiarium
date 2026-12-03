@@ -23,6 +23,16 @@
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
 }
 
+.price-chart--embedded {
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font-family: inherit;
+}
+
 .price-chart,
 .price-chart * {
   outline: none;
