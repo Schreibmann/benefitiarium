@@ -1,11 +1,11 @@
 # BENEFITIARIUM — Technical Specification: Trading Signal Engine
 
-**Document ID:** `BENEFITIARIUM-TRADING-SIGNAL-ENGINE`  
-**Version:** `1.0.0`  
-**Date:** `2026-11-15`  
-**Status:** Proposed implementation specification  
-**Audience:** AI coding agent, backend engineers, quantitative developers, QA  
-**Primary language:** TypeScript  
+**Document ID:** `BENEFITIARIUM-TRADING-SIGNAL-ENGINE`
+**Version:** `1.0.0`
+**Date:** `2026-11-15`
+**Status:** Proposed implementation specification
+**Audience:** AI coding agent, backend engineers, quantitative developers, QA
+**Primary language:** TypeScript
 **Execution mode for initial release:** Live analysis + signal generation + paper trading; real order execution is out of scope until separately approved and validated.
 
 ---
@@ -80,12 +80,12 @@ The first release MUST NOT:
 
 Implement the strategy framework for four setup families, but enable only the first two by default:
 
-| Strategy ID       | Strategy            |      Initial status | Main idea                                                                                  |
+| Strategy ID | Strategy | Initial status | Main idea |
 | ----------------- | ------------------- | ------------------: | ------------------------------------------------------------------------------------------ |
-| `TREND_PULLBACK`  | Trend pullback      |             Enabled | Enter a retracement/pullback in a structurally confirmed trend near a confluence zone      |
-| `BREAKOUT_RETEST` | Breakout and retest |             Enabled | Enter after a confirmed break of a meaningful range/value boundary and a successful retest |
-| `FAILED_BREAKOUT` | Failed breakout     | Disabled by default | Enter after price rejects an attempted auction beyond a key boundary and returns inside    |
-| `RANGE_REVERSAL`  | Range reversal      | Disabled by default | Trade a confirmed range boundary back toward the value area/POC                            |
+| `TREND_PULLBACK` | Trend pullback | Enabled | Enter a retracement/pullback in a structurally confirmed trend near a confluence zone |
+| `BREAKOUT_RETEST` | Breakout and retest | Enabled | Enter after a confirmed break of a meaningful range/value boundary and a successful retest |
+| `FAILED_BREAKOUT` | Failed breakout | Disabled by default | Enter after price rejects an attempted auction beyond a key boundary and returns inside |
+| `RANGE_REVERSAL` | Range reversal | Disabled by default | Trade a confirmed range boundary back toward the value area/POC |
 
 A strategy can only be enabled after its own backtest and paper-trading acceptance criteria pass.
 
@@ -97,8 +97,8 @@ BENEFITIARIUM has an existing Fibonacci Pivot Points feature with the selected a
 
 | Analysis/chart timeframe | Pivot anchor period |
 | ------------------------ | ------------------- |
-| `5m`                     | `1D`                |
-| `1h`                     | `1W`                |
+| `5m` | `1D` |
+| `1h` | `1W` |
 
 Preserve this mapping as the default configuration unless repository inspection reveals that the existing implementation encodes it differently. The table means that a 5-minute analysis uses the daily Fibonacci Pivot Points set, while a 1-hour analysis uses the weekly set.
 
@@ -517,13 +517,13 @@ Default fallback `n = 20` closed candles. The current candle is excluded from th
 
 Initial configurable buckets for fallback RVOL:
 
-|         RVOL | Raw volume evidence |
+| RVOL | Raw volume evidence |
 | -----------: | ------------------: |
-|     `< 0.70` |                0.00 |
-| `0.70–<1.00` |                0.20 |
-| `1.00–<1.20` |                0.40 |
-| `1.20–<1.50` |                0.67 |
-|    `>= 1.50` |                1.00 |
+| `< 0.70` | 0.00 |
+| `0.70–<1.00` | 0.20 |
+| `1.00–<1.20` | 0.40 |
+| `1.20–<1.50` | 0.67 |
+| `>= 1.50` | 1.00 |
 
 This is a starting mapping for score normalization, not a universal market law. It must be calibrated per market/session using historical data.
 
@@ -1009,15 +1009,15 @@ Do not open range reversal trades in the central range area. Do not enable this 
 
 ### 14.2. Initial weights
 
-| Category                         |  Weight |
+| Category | Weight |
 | -------------------------------- | ------: |
-| Market regime / strategy context |      15 |
-| Fibonacci confluence             |      15 |
-| Volume Profile confluence        |      20 |
-| Price Action                     |      20 |
-| Volume confirmation              |      15 |
-| Multi-Timeframe alignment        |      15 |
-| **Total**                        | **100** |
+| Market regime / strategy context | 15 |
+| Fibonacci confluence | 15 |
+| Volume Profile confluence | 20 |
+| Price Action | 20 |
+| Volume confirmation | 15 |
+| Multi-Timeframe alignment | 15 |
+| **Total** | **100** |
 
 The range strategy may use a strategy-specific regime mapping. The weight set is versioned and configurable.
 
@@ -1089,12 +1089,12 @@ Use session-normalized RVOL mapping from Section 7.3. Directional volume is not 
 
 Initial thresholds:
 
-|      Score | Classification | Meaning                                            |
+| Score | Classification | Meaning |
 | ---------: | -------------- | -------------------------------------------------- |
-|     `< 60` | `NO_SIGNAL`    | Insufficient evidence                              |
-| `60–74.99` | `WATCH`        | Candidate worth monitoring; no entry               |
-| `75–84.99` | `CONFIRMED`    | Potential entry if all hard gates pass             |
-|    `>= 85` | `STRONG`       | Stronger evidence alignment, not a win probability |
+| `< 60` | `NO_SIGNAL` | Insufficient evidence |
+| `60–74.99` | `WATCH` | Candidate worth monitoring; no entry |
+| `75–84.99` | `CONFIRMED` | Potential entry if all hard gates pass |
+| `>= 85` | `STRONG` | Stronger evidence alignment, not a win probability |
 
 For a confirmed directional signal, additionally require:
 
