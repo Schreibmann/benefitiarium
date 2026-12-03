@@ -22,6 +22,11 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.end(payload);
 }
 
+function logServerError(context: string, error: unknown): void {
+  const detail = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  console.error(`[worker-backtest] ${context}: ${detail}`);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -122,10 +127,8 @@ export function createInternalBacktestServer(store: BacktestRunStore): InternalB
         try {
           events = parseEngineMarketEvents(body.events);
         } catch (error: unknown) {
-          sendJson(res, 400, {
-            error: 'INVALID_EVENTS',
-            message: error instanceof Error ? error.message : String(error),
-          });
+          logServerError('invalid events payload', error);
+          sendJson(res, 400, { error: 'INVALID_EVENTS' });
           return;
         }
 
@@ -154,10 +157,8 @@ export function createInternalBacktestServer(store: BacktestRunStore): InternalB
 
       sendJson(res, 404, { error: 'NOT_FOUND' });
     } catch (error: unknown) {
-      sendJson(res, 500, {
-        error: 'BACKTEST_FAILED',
-        message: error instanceof Error ? error.message : String(error),
-      });
+      logServerError('request failed', error);
+      sendJson(res, 500, { error: 'BACKTEST_FAILED' });
     }
   }
 
