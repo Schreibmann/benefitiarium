@@ -52,6 +52,8 @@ describe('fib pivot ERRORS topic wiring', () => {
         missingExpected: 0,
         failed: 2,
         lockSkipped: 0,
+        batches: 1,
+        durationMs: 12,
       },
     });
 

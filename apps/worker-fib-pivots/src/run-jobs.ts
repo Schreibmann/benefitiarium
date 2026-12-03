@@ -1,6 +1,7 @@
 import type { MarketDataProvider } from '@moex/contracts';
 import type { ChartTimeframe } from '@moex/indicators';
 import type { FibonacciPivotLevelsRepository } from '@moex/persistence';
+import { buildBackfillChunks } from './backfill-chunks.js';
 import { ensureFibonacciPivots } from './ensure-pivots.js';
 import type { JobLock } from './job-lock.js';
 import {
@@ -36,6 +37,8 @@ export type JobRunSummary = {
   missingExpected: number;
   failed: number;
   lockSkipped: number;
+  batches: number;
+  durationMs: number;
 };
 
 function lookbackWindow(
@@ -54,7 +57,7 @@ function lockKey(jobType: FibonacciPivotJobType, instrumentUid: string, tf: stri
   return `${jobType}:${instrumentUid}:${tf}`;
 }
 
-async function processInstrument(input: {
+async function processInstrumentWindow(input: {
   deps: RunJobsDeps;
   jobType: FibonacciPivotJobType;
   instrumentUid: string;
@@ -116,6 +119,7 @@ async function runForTimeframes(input: {
   lookbackDays: number;
 }): Promise<JobRunSummary> {
   input.deps.metrics.inc('jobsStarted');
+  const startedAt = Date.now();
   const now = input.deps.now?.() ?? new Date();
   const { from, to } = lookbackWindow(input.lookbackDays, now);
   let upserted = 0;
@@ -127,7 +131,7 @@ async function runForTimeframes(input: {
   for (const instrumentUid of input.deps.instrumentUids) {
     for (const chartTimeframe of input.timeframes) {
       try {
-        const result = await processInstrument({
+        const result = await processInstrumentWindow({
           deps: input.deps,
           jobType: input.jobType,
           instrumentUid,
@@ -167,6 +171,8 @@ async function runForTimeframes(input: {
     missingExpected,
     failed,
     lockSkipped,
+    batches: 1,
+    durationMs: Date.now() - startedAt,
   };
 }
 
@@ -218,6 +224,110 @@ export async function runReconcileJob(
     timeframes: ['5m', '1h'],
     lookbackDays,
   });
+}
+
+/**
+ * ADR Phase 3 bounded historical backfill: walk lookback in chunks for both chart TFs.
+ * Idempotent via repository upsert; includes one prior reference period per chunk via ensure.
+ */
+export async function runBackfillJob(
+  deps: RunJobsDeps,
+  options: { lookbackDays: number; chunkDays: number },
+): Promise<JobRunSummary> {
+  const jobType: FibonacciPivotJobType = 'FIBONACCI_PIVOT_BACKFILL';
+  const timeframes: readonly FibonacciPivotJobChartTimeframe[] = ['5m', '1h'];
+  deps.metrics.inc('jobsStarted');
+  const startedAt = Date.now();
+  const now = deps.now?.() ?? new Date();
+  const chunks = buildBackfillChunks({
+    lookbackDays: options.lookbackDays,
+    chunkDays: options.chunkDays,
+    now,
+  });
+  deps.metrics.inc('backfillBatches', chunks.length);
+
+  let upserted = 0;
+  let unchanged = 0;
+  let missingExpected = 0;
+  let failed = 0;
+  let lockSkipped = 0;
+
+  for (const instrumentUid of deps.instrumentUids) {
+    for (const chartTimeframe of timeframes) {
+      const release = deps.lock.tryAcquire(lockKey(jobType, instrumentUid, chartTimeframe));
+      if (release === null) {
+        deps.metrics.inc('lockSkipped');
+        lockSkipped += 1;
+        continue;
+      }
+      try {
+        for (const chunk of chunks) {
+          try {
+            let attempt = 0;
+            const result = await withRetries(
+              async () => {
+                attempt += 1;
+                if (attempt > 1) {
+                  deps.metrics.inc('retries');
+                }
+                return ensureFibonacciPivots({
+                  marketData: deps.marketData,
+                  pivotLevels: deps.pivotLevels,
+                  instrumentUid,
+                  chartTimeframe,
+                  from: chunk.from,
+                  to: chunk.to,
+                  ...(deps.now !== undefined ? { now: deps.now } : {}),
+                });
+              },
+              {
+                maxRetries: deps.maxRetries,
+                baseDelayMs: deps.retryBaseMs,
+                ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+              },
+            );
+            upserted += result.upserted;
+            unchanged += result.unchanged;
+            missingExpected += result.missingExpected;
+            deps.metrics.inc('periodsUpserted', result.upserted);
+            deps.metrics.inc('periodsUnchanged', result.unchanged);
+            deps.metrics.inc('periodsMissingExpected', result.missingExpected);
+          } catch (error: unknown) {
+            failed += 1;
+            deps.onInstrumentError?.({
+              jobType,
+              instrumentUid,
+              error,
+            });
+            break;
+          }
+        }
+        deps.metrics.inc('instrumentsProcessed');
+      } finally {
+        release();
+      }
+    }
+  }
+
+  const durationMs = Date.now() - startedAt;
+  deps.metrics.inc('backfillDurationMs', durationMs);
+  if (failed === 0) {
+    deps.metrics.inc('jobsSucceeded');
+  } else {
+    deps.metrics.inc('jobsFailed');
+  }
+
+  return {
+    jobType,
+    instruments: deps.instrumentUids.length,
+    upserted,
+    unchanged,
+    missingExpected,
+    failed,
+    lockSkipped,
+    batches: chunks.length,
+    durationMs,
+  };
 }
 
 export function resolveJobChartTimeframe(

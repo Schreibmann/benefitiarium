@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createJobLock } from './job-lock.js';
 import { createFibPivotMetrics } from './metrics.js';
 import type { RunJobsDeps } from './run-jobs.js';
-import { runDailyUpdateJob, runReconcileJob } from './run-jobs.js';
+import { runBackfillJob, runDailyUpdateJob, runReconcileJob } from './run-jobs.js';
 
 const INSTRUMENT = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
 
@@ -131,5 +131,76 @@ describe('runDailyUpdateJob / runReconcileJob', () => {
     expect(summary.lockSkipped).toBe(1);
     expect(summary.upserted).toBe(0);
     held?.();
+  });
+});
+
+describe('runBackfillJob', () => {
+  it('fills missing pivots in chunked lookback and is idempotent', async () => {
+    const deps = createDeps();
+    const summary = await runBackfillJob(deps, { lookbackDays: 5, chunkDays: 2 });
+    expect(summary.jobType).toBe('FIBONACCI_PIVOT_BACKFILL');
+    expect(summary.failed).toBe(0);
+    expect(summary.batches).toBe(3);
+    expect(summary.upserted).toBeGreaterThan(0);
+    expect(deps.metrics.snapshot().backfillBatches).toBe(3);
+    expect(deps.metrics.snapshot().backfillDurationMs).toBeGreaterThanOrEqual(0);
+
+    const again = await runBackfillJob(deps, { lookbackDays: 5, chunkDays: 2 });
+    expect(again.upserted).toBe(0);
+    expect(again.unchanged).toBeGreaterThan(0);
+    expect(again.failed).toBe(0);
+  });
+
+  it('skips instrument timeframe when lock is held', async () => {
+    const lock = createJobLock();
+    const held5m = lock.tryAcquire(
+      'FIBONACCI_PIVOT_BACKFILL:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee:5m',
+    );
+    const held1h = lock.tryAcquire(
+      'FIBONACCI_PIVOT_BACKFILL:aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee:1h',
+    );
+    expect(held5m).not.toBeNull();
+    expect(held1h).not.toBeNull();
+    const deps = createDeps({ lock });
+    const summary = await runBackfillJob(deps, { lookbackDays: 5, chunkDays: 5 });
+    expect(summary.lockSkipped).toBe(2);
+    expect(summary.upserted).toBe(0);
+    held5m?.();
+    held1h?.();
+  });
+
+  it('does not issue unbounded lookback requests', async () => {
+    const candleCalls: Array<{ from: Date; to: Date }> = [];
+    const base = createDeps();
+    const marketData: MarketDataProvider = {
+      getCandles: async (query) => {
+        candleCalls.push({ from: query.from, to: query.to });
+        return base.marketData.getCandles(query);
+      },
+      getInstrumentCatalog: async () => [],
+      getInstrumentSpec: async () => {
+        throw new Error('unused');
+      },
+      getLastPrices: async () => [],
+      getTrades: async () => {
+        throw new Error('unused');
+      },
+    };
+    const now = new Date('2026-11-06T12:00:00.000Z');
+    const lookbackDays = 10;
+    const deps = createDeps({
+      marketData,
+      now: () => now,
+    });
+    await runBackfillJob(deps, { lookbackDays, chunkDays: 4 });
+
+    const windowStart = now.getTime() - lookbackDays * 24 * 60 * 60 * 1000;
+    // ensureFibonacciPivots may extend sourceFrom by at most ~21d for weekly prior reference.
+    const maxPriorMs = 21 * 24 * 60 * 60 * 1000;
+    for (const call of candleCalls) {
+      expect(call.from.getTime()).toBeGreaterThanOrEqual(windowStart - maxPriorMs);
+      expect(call.to.getTime()).toBeLessThanOrEqual(now.getTime());
+    }
+    expect(candleCalls.length).toBeGreaterThan(0);
   });
 });
