@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import {
   type CanonicalStreamCandle,
   formatProviderSubscriptionKey,
+  type MarketStreamHub,
   SubscriptionRegistry,
 } from '@moex/broker-tinvest';
 import {
@@ -11,7 +12,6 @@ import {
   createMemoryOutboxStore,
 } from '@moex/persistence';
 import { describe, expect, it, vi } from 'vitest';
-import type { MarketStreamHub } from '../market/market-stream-hub.js';
 import { createCloseEmittedHoldEvaluator } from './closed-bar-evaluator.js';
 import { createLiveRuntime, LIVE_RUNTIME_CONNECTION_ID } from './live-runtime.js';
 import { createStubTelegramNotifier } from './telegram-notifier.js';

@@ -1,11 +1,10 @@
 import type { AppEnv } from '@moex/config';
+import type { ChartMarketDataDeps, LiveRuntime } from '@moex/live';
 import type { FavoritesRepository } from '@moex/persistence';
 import Fastify from 'fastify';
 import { registerSandboxAdminRoutes, type SandboxAdminRouteDeps } from './admin/sandbox-routes.js';
 import { registerLiveRoutes } from './live/live-routes.js';
-import type { LiveRuntime } from './live/live-runtime.js';
 import type { ChartLiveGateway } from './market/chart-live-gateway.js';
-import type { ChartMarketDataDeps } from './market/fibonacci-pivot-service.js';
 import { registerMarketRoutes } from './market/market-routes.js';
 
 export type CreateAppOptions = {

@@ -21,7 +21,8 @@ Accepted (принято)
 - Сигналы: (A) live-алерты APPROACH/CROSS/`LEVEL_CONSOLIDATION` по незакрытой свече vs fib+VP уровни; (B) closed-bar TSE confirm → `live_signals`. При настроенных Telegram env — durable `market_signals`+`notifications` (topic alerts); outbox `signal.telegram` = audit (`delivery: notifications_queue`). Ops/errors → topics logs/errors.
 - Hub hostable в `worker-market-data`; Live hostable в `worker-strategy`; пустые URL оставляют API in-process MVP.
 - Hub control plane: async HTTP (`/internal/v1/market-stream`) между API/worker-strategy и `worker-market-data` (без sync child-process IPC).
-- Отложено: autostart после деплоя, durable store setups/alerts, дедуп shared Live modules.
+- Shared Live modules: пакет `@moex/live` (LiveRuntime, remote hub client, analyzer/alerts/notifier) — единый источник для API и `worker-strategy`.
+- Отложено: autostart после деплоя, durable store setups/alerts.
 
 **EN.**
 
@@ -32,7 +33,8 @@ Accepted (принято)
 - Signals: (A) live APPROACH/CROSS/`LEVEL_CONSOLIDATION` alerts on the unclosed candle vs fib+VP levels; (B) closed-bar TSE confirm → `live_signals`. With Telegram env set — durable `market_signals`+`notifications` (alerts topic); outbox `signal.telegram` is audit-only (`delivery: notifications_queue`). Ops/errors → logs/errors topics.
 - Hub hostable in `worker-market-data`; Live hostable in `worker-strategy`; empty URLs keep API in-process MVP.
 - Hub control plane: async HTTP (`/internal/v1/market-stream`) between API/worker-strategy and `worker-market-data` (no sync child-process IPC).
-- Deferred: post-deploy autostart, durable setup/alert store, dedupe shared Live modules.
+- Shared Live modules: `@moex/live` package (LiveRuntime, remote hub client, analyzer/alerts/notifier) — single source for API and `worker-strategy`.
+- Deferred: post-deploy autostart, durable setup/alert store.
 
 ## Consequences / Последствия
 

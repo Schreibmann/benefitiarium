@@ -1,13 +1,13 @@
 import type { CandleInterval } from '@moex/domain';
-import type { FastifyInstance } from 'fastify';
 import {
   type ChartMarketDataDeps,
   getChartCandles,
   getFibonacciPivots,
+  getHorizontalVolume,
   lookupInstrumentByTicker,
   parseChartTimeframe,
-} from './fibonacci-pivot-service.js';
-import { getHorizontalVolume } from './horizontal-volume-service.js';
+} from '@moex/live';
+import type { FastifyInstance } from 'fastify';
 import { listFuturesCatalog } from './list-futures-by-category.js';
 
 function isResourceExhaustedMessage(message: string): boolean {

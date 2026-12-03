@@ -10,6 +10,19 @@ import {
 } from '@moex/broker-tinvest';
 import type { AppEnv } from '@moex/config';
 import { parseTelegramTopicId, resolveTelegramChatId, resolveTinvestToken } from '@moex/config';
+import {
+  createBrokerFavoritesRepository,
+  createLevelAlertEngine,
+  createLiveCandleStreamLog,
+  createLiveMarketAnalyzer,
+  createLiveRuntime,
+  createQueueTelegramNotifier,
+  createRemoteMarketStreamHub,
+  createStubTelegramNotifier,
+  createTelegramTopicPublisher,
+  type LiveRuntime,
+  type TelegramNotifier,
+} from '@moex/live';
 import { createLogger } from '@moex/observability';
 import {
   createLiveRuntimeStateRepository,
@@ -27,18 +40,6 @@ import {
   type MarketSignalsRepository,
   type OutboxRepository,
 } from '@moex/persistence';
-import { createBrokerFavoritesRepository } from './live/broker-favorites.js';
-import { createLevelAlertEngine } from './live/level-alert-engine.js';
-import { createLiveMarketAnalyzer } from './live/live-market-analyzer.js';
-import { createLiveRuntime, type LiveRuntime } from './live/live-runtime.js';
-import {
-  createQueueTelegramNotifier,
-  createStubTelegramNotifier,
-  type TelegramNotifier,
-} from './live/telegram-notifier.js';
-import { createLiveCandleStreamLog } from './market/live-candle-stream-log.js';
-import { createRemoteMarketStreamHub } from './market/remote-market-stream-hub.js';
-import { createTelegramTopicPublisher } from './notifications/telegram-topic-publisher.js';
 
 async function canReachPostgres(db: DbClient): Promise<boolean> {
   try {

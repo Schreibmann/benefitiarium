@@ -1,10 +1,10 @@
 import type { UnderlyingAssetType } from '@moex/domain';
+import type { ChartMarketDataDeps } from '@moex/live';
 import type {
   FuturesCatalogCacheRepository,
   FuturesCatalogCacheRow,
   FuturesCatalogListCategory,
 } from '@moex/persistence';
-import type { ChartMarketDataDeps } from './fibonacci-pivot-service.js';
 import {
   type FuturesContractCandidate,
   type FuturesFamilyDto,
