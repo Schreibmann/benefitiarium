@@ -9,11 +9,11 @@
 **RU.** **Текущий milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation  
 **EN.** **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**RU.** **Активная задача:** RT-07 feed health; pivot persistence; worker split  
-**EN.** **Active task:** RT-07 feed health; pivot persistence; worker split
+**RU.** **Активная задача:** pivot persistence; worker split; UI-017 / UI-008 / UI-009  
+**EN.** **Active task:** pivot persistence; worker split; UI-017 / UI-008 / UI-009
 
-**RU.** **Следующая задача:** RT-07; UI-017 / UI-008; pivot persistence  
-**EN.** **Next task:** RT-07; UI-017 / UI-008; pivot persistence
+**RU.** **Следующая задача:** worker split; UI-017 / UI-008 / UI-009; pivot persistence  
+**EN.** **Next task:** worker split; UI-017 / UI-008 / UI-009; pivot persistence
 
 **RU.** Статусы живут здесь. Не считайте сообщения агента в чате источником истины без CI/верификации.  
 **EN.** Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
@@ -114,7 +114,7 @@
 | RT-04 | DONE            | Mapper + `candles` upsert (`candle_source` key, revision/hash); hub materializer              |
 | RT-05 | DONE            | Schedule finalizer (`FINALIZED_BY_SCHEDULE` + late `CORRECTED`); hub tick; calendar gate hook |
 | RT-06 | DONE            | Watermarks + GetCandles overlap backfill on reconnect; hub emits recovered closed bars        |
-| RT-07 | TODO            | feed health                                                                                   |
+| RT-07 | DONE            | Feed health monitor (HEALTHY/STALE/…); hub snapshot; Live blocks non-actionable               |
 | RT-08 | IN_PROGRESS     | Internal `/ws/market-data` fan-out via shared `MarketStreamHub` (API process)                 |
 | RT-09 | DONE (MVP)      | Chart CHART leases (display); Independent Live = STRATEGY leases (ADR-011)                    |
 | RT-10 | DONE (MVP)      | LiveRuntime: level alerts + TSE entry confirm → notifications queue (Grammy topics)           |
@@ -152,16 +152,14 @@
 
 **RU.**
 
-1. RT-07 feed health; pivot persistence
-2. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
-3. UI-017 / UI-008 / UI-009
-4. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
-5. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
+1. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
+2. UI-017 / UI-008 / UI-009; pivot persistence
+3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
 
 **EN.**
 
-1. RT-07 feed health; pivot persistence
-2. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
-3. UI-017 / UI-008 / UI-009
-4. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
-5. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
+1. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
+2. UI-017 / UI-008 / UI-009; pivot persistence
+3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)

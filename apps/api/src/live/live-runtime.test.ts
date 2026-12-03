@@ -37,6 +37,17 @@ function createTestHub(registry: SubscriptionRegistry): {
     providerRefCount: (providerKey) => registry.providerRefCount(providerKey),
     listLeasesByConsumerType: (consumerType) =>
       registry.listActiveLeasesByConsumerType(consumerType),
+    getFeedHealth: () => ({
+      state: 'HEALTHY',
+      connectionState: 'CONNECTED',
+      lastMessageAt: null,
+      lastTradeAt: null,
+      lastReceivedAt: null,
+      actionable: true,
+      reason: 'test',
+      evaluatedAt: new Date().toISOString(),
+    }),
+    isFeedActionable: () => true,
     shutdown: async () => undefined,
   };
   return {

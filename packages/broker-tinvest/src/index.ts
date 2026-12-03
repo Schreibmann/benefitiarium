@@ -79,6 +79,13 @@ export {
   favoritesToProviderSubscriptionKeys,
 } from './stream/favorites-candle-stream-sync.js';
 export type {
+  FeedHealthMonitor,
+  FeedHealthPolicy,
+  FeedHealthSnapshot,
+  FeedHealthState,
+} from './stream/feed-health.js';
+export { createFeedHealthMonitor } from './stream/feed-health.js';
+export type {
   CandleWatermarkKey,
   CandleWatermarkStore,
   CreateGapBackfillRunnerInput,

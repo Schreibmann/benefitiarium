@@ -4,7 +4,11 @@ import {
   type ChartLease,
   type ConsumerRef,
   createCandleScheduleFinalizer,
+  createFeedHealthMonitor,
   createGapBackfillRunner,
+  type FeedHealthMonitor,
+  type FeedHealthPolicy,
+  type FeedHealthSnapshot,
   formatProviderSubscriptionKey,
   type GapBackfillFetch,
   type GapBackfillRunner,
@@ -50,6 +54,8 @@ export type MarketStreamHub = {
   syncDesired: () => Promise<void>;
   providerRefCount: (providerKey: string) => number;
   listLeasesByConsumerType: (consumerType: ConsumerRef['consumerType']) => ChartLease[];
+  getFeedHealth: () => FeedHealthSnapshot;
+  isFeedActionable: () => boolean;
   shutdown: () => Promise<void>;
 };
 
@@ -63,6 +69,9 @@ export type CreateMarketStreamHubInput = {
   /** RT-06 reconnect GetCandles overlap backfill; disabled when omitted. */
   gapBackfillFetch?: GapBackfillFetch;
   gapBackfillRunner?: GapBackfillRunner;
+  /** RT-07 feed health; created by default when omitted. */
+  feedHealth?: FeedHealthMonitor;
+  feedHealthPolicy?: FeedHealthPolicy;
 };
 
 /**
@@ -95,8 +104,12 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
         })
       : null);
 
+  const feedHealth = input.feedHealth ?? createFeedHealthMonitor(input.feedHealthPolicy ?? {});
+
   const emitCandle = (candle: CanonicalStreamCandle): void => {
     gapBackfill?.noteCandle(candle);
+    feedHealth.noteCandle(candle);
+    feedHealth.onLastMessageAt(candle.receivedAt);
     if (isStreamCandleInterval(candle.interval)) {
       const providerKey = formatProviderSubscriptionKey({
         instrumentUid: candle.instrumentUid,
@@ -126,6 +139,8 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
         }
       },
       onStateChange: (state) => {
+        feedHealth.onConnectionState(state);
+        feedHealth.onLastMessageAt(streamManager.getLastMessageAt());
         if (gapBackfill === null) {
           return;
         }
@@ -191,6 +206,12 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
     },
     listLeasesByConsumerType(consumerType) {
       return registry.listActiveLeasesByConsumerType(consumerType);
+    },
+    getFeedHealth() {
+      return feedHealth.evaluate();
+    },
+    isFeedActionable() {
+      return feedHealth.isActionable();
     },
     async shutdown() {
       clearInterval(tickTimer);

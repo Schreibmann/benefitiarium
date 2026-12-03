@@ -225,6 +225,16 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
       return;
     }
 
+    if (!input.hub.isFeedActionable()) {
+      const health = input.hub.getFeedHealth();
+      input.streamLog?.clientEvent('live skipped non-actionable feed', {
+        state: health.state,
+        reason: health.reason,
+        instrumentUid: candle.instrumentUid,
+      });
+      return;
+    }
+
     if (candle.barState === 'UPDATING') {
       void Promise.resolve(evaluateLiveAlerts(candle))
         .then(async (alerts) => {
