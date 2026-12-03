@@ -120,6 +120,18 @@
   margin: 0.5rem 0;
 }
 
+.price-chart__warning {
+  color: light-dark(#9a6700, #f0a202);
+  margin: 0.5rem 0;
+}
+
+.price-chart__health {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+}
+
 .price-chart__canvas {
   border: 1px solid var(--chart-line);
   background: light-dark(#fffdf8, #12161f);

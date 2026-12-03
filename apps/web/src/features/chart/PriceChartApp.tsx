@@ -1,10 +1,10 @@
 import { useStore } from '@nanostores/react';
 import { Chart } from '@tanstack/charts/react';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { Badge } from '../../shared/ui/Badge.js';
 import { Button } from '../../shared/ui/Button.js';
 import { Spinner } from '../../shared/ui/LoadingState.js';
-import { MarketStatusBadge } from '../../shared/ui/MarketStatusBadge.js';
-import { realtimeControlView } from '../market/realtime-control.js';
+import { chartIntervalMs, realtimeControlView } from '../market/realtime-control.js';
 import { type ChartApiClient, createChartApiClient } from './api-client';
 import {
   buildPriceChartDefinition,
@@ -136,6 +136,7 @@ export function PriceChartApp(props: Props) {
     null,
   );
   const [realtimeWanted, setRealtimeWanted] = useState(realtimeControl === 'auto');
+  const [healthNowMs, setHealthNowMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(false);
   const onTickerChange = props.onTickerChange;
 
@@ -341,10 +342,30 @@ export function PriceChartApp(props: Props) {
     onCandleEvent: onLiveCandle,
   });
 
+  useEffect(() => {
+    const watchingFreshness =
+      realtimeControl === 'manual' &&
+      realtimeWanted &&
+      (live.status === 'ACTIVE' || live.status === 'DEGRADED');
+    if (!watchingFreshness) {
+      return;
+    }
+    setHealthNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setHealthNowMs(Date.now());
+    }, 5_000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [realtimeControl, realtimeWanted, live.status]);
+
   const realtimeView = realtimeControlView({
     wanted: realtimeControl === 'auto' ? instrument !== null : realtimeWanted,
     status: live.status,
     error: live.error,
+    lastReceivedAt: live.lastReceivedAt,
+    intervalMs: chartIntervalMs(timeframe),
+    nowMs: healthNowMs,
   });
 
   useEffect(() => {
@@ -416,11 +437,16 @@ export function PriceChartApp(props: Props) {
           {instrument !== null ? (
             <p className="price-chart__meta">
               {instrument.assetType}
-              {realtimeControl === 'manual' ? (
+              {realtimeControl === 'manual' && realtimeView.kind !== 'stopped' ? (
                 <>
                   {' · '}
-                  <MarketStatusBadge status={realtimeView.marketStatus} />
-                  {lastLiveLabel !== null ? ` · last tick ${lastLiveLabel} MSK` : null}
+                  <span role="status" aria-live="polite" className="price-chart__health">
+                    <Badge tone={realtimeView.badgeTone}>{realtimeView.statusLabel}</Badge>
+                    {lastLiveLabel !== null &&
+                    (realtimeView.kind === 'live' || realtimeView.kind === 'stale')
+                      ? ` · last tick ${lastLiveLabel} MSK`
+                      : null}
+                  </span>
                 </>
               ) : null}
             </p>
@@ -574,7 +600,12 @@ export function PriceChartApp(props: Props) {
 
       {error ? <p className="price-chart__error">{error}</p> : null}
       {realtimeView.detail !== null && realtimeControl === 'manual' ? (
-        <p className="price-chart__error">{realtimeView.detail}</p>
+        <p
+          className={realtimeView.kind === 'error' ? 'price-chart__error' : 'price-chart__warning'}
+          role="status"
+        >
+          {realtimeView.detail}
+        </p>
       ) : null}
       {live.error !== null && realtimeControl === 'auto' ? (
         <p className="price-chart__error">
