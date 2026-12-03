@@ -1,7 +1,7 @@
 # Project Status / Статус проекта
 
-**RU.** **Обновлено:** 2026-11-16  
-**EN.** **Updated:** 2026-11-16
+**RU.** **Обновлено:** 2026-12-03  
+**EN.** **Updated:** 2026-12-03
 
 **RU.** **Версия backlog:** TECHNICAL_BACKLOG **v1.2**  
 **EN.** **Backlog version:** TECHNICAL_BACKLOG **v1.2**
@@ -9,11 +9,11 @@
 **RU.** **Текущий milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation  
 **EN.** **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**RU.** **Активная задача:** Phase 7 TSE; UI-017; RT-05…07; worker split  
-**EN.** **Active task:** Phase 7 TSE; UI-017; RT-05…07; worker split
+**RU.** **Активная задача:** RT-05 schedule finalizer; RT-06…07; pivot persistence; worker split  
+**EN.** **Active task:** RT-05 schedule finalizer; RT-06…07; pivot persistence; worker split
 
-**RU.** **Следующая задача:** UI-017 / UI-008; candle persistence upsert; pivot persistence  
-**EN.** **Next task:** UI-017 / UI-008; candle persistence upsert; pivot persistence
+**RU.** **Следующая задача:** RT-05; UI-017 / UI-008; pivot persistence  
+**EN.** **Next task:** RT-05; UI-017 / UI-008; pivot persistence
 
 **RU.** Статусы живут здесь. Не считайте сообщения агента в чате источником истины без CI/верификации.  
 **EN.** Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
@@ -111,7 +111,7 @@
 | RT-01 | DONE            | SDK note + Candle/HistoricCandle contract test (no stream `is_complete`)            |
 | RT-02 | DONE            | `StreamConnectionManager` + reconnect backoff                                       |
 | RT-03 | DONE            | `SubscriptionRegistry` ref-count / 300 cap / 100 req·min⁻¹                          |
-| RT-04 | IN_PROGRESS     | Stream mapper with `deliveryMode`/`barState`; DB upsert deferred                    |
+| RT-04 | DONE            | Mapper + `candles` upsert (`candle_source` key, revision/hash); hub materializer    |
 | RT-05 | IN_PROGRESS     | Events: updated / close_emitted / finalized / corrected (no schedule finalizer yet) |
 | RT-06 | TODO            | gap backfill                                                                        |
 | RT-07 | TODO            | feed health                                                                         |

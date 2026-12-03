@@ -10,10 +10,14 @@ import type { AppEnv } from '@moex/config';
 import { parseTelegramTopicId, resolveTelegramChatId, resolveTinvestToken } from '@moex/config';
 import { createLogger } from '@moex/observability';
 import {
+  type CandleRepository,
+  createCandleRepository,
   createFuturesCatalogCacheRepository,
+  createInstrumentRepository,
   createLiveRuntimeStateRepository,
   createLiveSignalsRepository,
   createMarketSignalsRepository,
+  createMemoryCandleRepository,
   createMemoryLiveRuntimeStateRepository,
   createMemoryLiveSignalsRepository,
   createMemoryMarketSignalsStore,
@@ -23,6 +27,7 @@ import {
   type DbClient,
   type FavoritesRepository,
   type FuturesCatalogCacheRepository,
+  type InstrumentRepository,
   type LiveRuntimeStateRepository,
   type LiveSignalsRepository,
   type MarketSignalsRepository,
@@ -37,6 +42,7 @@ import {
   createStubTelegramNotifier,
   type TelegramNotifier,
 } from './live/telegram-notifier.js';
+import { createCandleStreamMaterializer } from './market/candle-stream-materializer.js';
 import { type ChartLiveGateway, createChartLiveGateway } from './market/chart-live-gateway.js';
 import type { ChartMarketDataDeps } from './market/fibonacci-pivot-service.js';
 import { createLiveCandleStreamLog } from './market/live-candle-stream-log.js';
@@ -83,6 +89,47 @@ async function marketSignalsSchemaReady(db: DbClient): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function candlesStreamSchemaReady(db: DbClient): Promise<boolean> {
+  try {
+    const exists = await db.queryJsonValue<boolean | null>(
+      `
+      SELECT to_json(
+        EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'candles'
+            AND column_name = 'candle_source'
+        )
+      )
+      `.trim(),
+    );
+    return exists === true;
+  } catch {
+    return false;
+  }
+}
+
+async function createCandlePersistence(): Promise<{
+  candles: CandleRepository;
+  instruments: InstrumentRepository | null;
+}> {
+  const db = createPsqlDbClient();
+  if (!(await canReachPostgres(db)) || !(await candlesStreamSchemaReady(db))) {
+    if (db.close !== undefined) {
+      await db.close();
+    }
+    return {
+      candles: createMemoryCandleRepository(),
+      instruments: null,
+    };
+  }
+  return {
+    candles: createCandleRepository(db),
+    instruments: createInstrumentRepository(db),
+  };
 }
 
 async function createLivePersistence(): Promise<{
@@ -234,6 +281,47 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
     });
     const hub = createMarketStreamHub({ client: streamClient, streamLog });
     streamHub = hub;
+    const candlePersistence = await createCandlePersistence();
+    const instrumentCache = new Map<string, string | null>();
+    const materializer = createCandleStreamMaterializer({
+      candles: candlePersistence.candles,
+      instruments: {
+        resolveInstrumentId: async (providerInstrumentUid) => {
+          if (candlePersistence.instruments === null) {
+            return null;
+          }
+          if (instrumentCache.has(providerInstrumentUid)) {
+            return instrumentCache.get(providerInstrumentUid) ?? null;
+          }
+          const linked = await candlePersistence.instruments.findByProviderInstrumentId(
+            't-invest',
+            providerInstrumentUid,
+          );
+          const id = linked === null ? null : linked.id;
+          instrumentCache.set(providerInstrumentUid, id);
+          return id;
+        },
+      },
+      onSkip: (reason, candle) => {
+        streamLog.clientEvent('candle persist skipped', {
+          reason,
+          instrumentUid: candle.instrumentUid,
+          interval: candle.interval,
+          timeStart: candle.timeStart,
+        });
+      },
+      onError: (error, candle) => {
+        liveLogger.warn('candle persist failed', {
+          instrumentUid: candle.instrumentUid,
+          interval: candle.interval,
+          timeStart: candle.timeStart,
+          error: error instanceof Error ? error.message : 'unknown',
+        });
+      },
+    });
+    hub.subscribeCandles((candle) => {
+      void materializer.persist(candle);
+    });
     chartLive = createChartLiveGateway({ hub, streamLog });
     const levelAlerts = createLevelAlertEngine();
     const analyzer = createLiveMarketAnalyzer({
