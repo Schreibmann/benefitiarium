@@ -1619,10 +1619,10 @@ sourcePeriod.end <= T.start
 
 ### Phase 3 — Historical generation and persistence / Фаза 3 — историческая генерация и персистентность
 
-- [ ] Implement historical generator and previous-period mapping.
-- [ ] Add migration/repository/upsert.
+- [x] Implement historical generator and previous-period mapping.
+- [x] Add migration/repository/upsert.
 - [ ] Implement bounded backfill with chunking.
-- [ ] Test idempotency, correction handling and no-look-ahead.
+- [x] Test idempotency, correction handling and no-look-ahead.
 
 ### Phase 4 — Workers / Фаза 4 — workers
 
