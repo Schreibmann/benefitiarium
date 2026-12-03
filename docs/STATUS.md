@@ -9,11 +9,11 @@
 **RU.** **Текущий milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation  
 **EN.** **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**RU.** **Активная задача:** RT-05 schedule finalizer; RT-06…07; pivot persistence; worker split  
-**EN.** **Active task:** RT-05 schedule finalizer; RT-06…07; pivot persistence; worker split
+**RU.** **Активная задача:** RT-06 gap backfill; RT-07 feed health; pivot persistence; worker split  
+**EN.** **Active task:** RT-06 gap backfill; RT-07 feed health; pivot persistence; worker split
 
-**RU.** **Следующая задача:** RT-05; UI-017 / UI-008; pivot persistence  
-**EN.** **Next task:** RT-05; UI-017 / UI-008; pivot persistence
+**RU.** **Следующая задача:** RT-06; RT-07; UI-017 / UI-008; pivot persistence  
+**EN.** **Next task:** RT-06; RT-07; UI-017 / UI-008; pivot persistence
 
 **RU.** Статусы живут здесь. Не считайте сообщения агента в чате источником истины без CI/верификации.  
 **EN.** Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
@@ -106,18 +106,18 @@
 
 ## Realtime candle stream (E4 / RT slices) / Realtime поток свечей (E4 / срезы RT)
 
-| Slice | Status / Статус | Notes / Примечания                                                                  |
-| ----- | --------------- | ----------------------------------------------------------------------------------- |
-| RT-01 | DONE            | SDK note + Candle/HistoricCandle contract test (no stream `is_complete`)            |
-| RT-02 | DONE            | `StreamConnectionManager` + reconnect backoff                                       |
-| RT-03 | DONE            | `SubscriptionRegistry` ref-count / 300 cap / 100 req·min⁻¹                          |
-| RT-04 | DONE            | Mapper + `candles` upsert (`candle_source` key, revision/hash); hub materializer    |
-| RT-05 | IN_PROGRESS     | Events: updated / close_emitted / finalized / corrected (no schedule finalizer yet) |
-| RT-06 | TODO            | gap backfill                                                                        |
-| RT-07 | TODO            | feed health                                                                         |
-| RT-08 | IN_PROGRESS     | Internal `/ws/market-data` fan-out via shared `MarketStreamHub` (API process)       |
-| RT-09 | DONE (MVP)      | Chart CHART leases (display); Independent Live = STRATEGY leases (ADR-011)          |
-| RT-10 | DONE (MVP)      | LiveRuntime: level alerts + TSE entry confirm → notifications queue (Grammy topics) |
+| Slice | Status / Статус | Notes / Примечания                                                                            |
+| ----- | --------------- | --------------------------------------------------------------------------------------------- |
+| RT-01 | DONE            | SDK note + Candle/HistoricCandle contract test (no stream `is_complete`)                      |
+| RT-02 | DONE            | `StreamConnectionManager` + reconnect backoff                                                 |
+| RT-03 | DONE            | `SubscriptionRegistry` ref-count / 300 cap / 100 req·min⁻¹                                    |
+| RT-04 | DONE            | Mapper + `candles` upsert (`candle_source` key, revision/hash); hub materializer              |
+| RT-05 | DONE            | Schedule finalizer (`FINALIZED_BY_SCHEDULE` + late `CORRECTED`); hub tick; calendar gate hook |
+| RT-06 | TODO            | gap backfill                                                                                  |
+| RT-07 | TODO            | feed health                                                                                   |
+| RT-08 | IN_PROGRESS     | Internal `/ws/market-data` fan-out via shared `MarketStreamHub` (API process)                 |
+| RT-09 | DONE (MVP)      | Chart CHART leases (display); Independent Live = STRATEGY leases (ADR-011)                    |
+| RT-10 | DONE (MVP)      | LiveRuntime: level alerts + TSE entry confirm → notifications queue (Grammy topics)           |
 
 **RU.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)  
 **EN.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)
@@ -152,14 +152,16 @@
 
 **RU.**
 
-1. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+1. RT-06 gap backfill; RT-07 feed health; pivot persistence
 2. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
-3. UI-017 / UI-008 / UI-009; RT-05…RT-07 + candle persistence upsert; pivot persistence
-4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
+3. UI-017 / UI-008 / UI-009
+4. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+5. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
 
 **EN.**
 
-1. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+1. RT-06 gap backfill; RT-07 feed health; pivot persistence
 2. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
-3. UI-017 / UI-008 / UI-009; RT-05…RT-07 + candle persistence upsert; pivot persistence
-4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
+3. UI-017 / UI-008 / UI-009
+4. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
+5. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)

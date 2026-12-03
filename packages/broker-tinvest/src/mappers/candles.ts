@@ -68,7 +68,8 @@ export function mapCandleIntervalToTinvest(interval: CandleInterval): string {
   }
 }
 
-function addInterval(timeStartIso: string, interval: CandleInterval): string {
+/** Half-open bar end from timeStart + interval (UTC; month = next calendar month). */
+export function computeCandleIntervalEnd(timeStartIso: string, interval: CandleInterval): string {
   const startMs = Date.parse(timeStartIso);
   if (Number.isNaN(startMs)) {
     throw new Error(`Invalid candle time: ${timeStartIso}`);
@@ -82,6 +83,10 @@ function addInterval(timeStartIso: string, interval: CandleInterval): string {
     return end.toISOString();
   }
   return new Date(startMs + duration).toISOString();
+}
+
+function addInterval(timeStartIso: string, interval: CandleInterval): string {
+  return computeCandleIntervalEnd(timeStartIso, interval);
 }
 
 export function mapTinvestCandleToDomain(input: {

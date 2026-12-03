@@ -65,6 +65,11 @@ export {
 export type { SandboxSdkSender } from './sdk-sandbox-account-provider.js';
 export { createSdkSandboxAccountProvider } from './sdk-sandbox-account-provider.js';
 export type {
+  CandleScheduleFinalizer,
+  CandleScheduleFinalizerOptions,
+} from './stream/candle-schedule-finalizer.js';
+export { createCandleScheduleFinalizer } from './stream/candle-schedule-finalizer.js';
+export type {
   FavoritesCandleStreamSyncOptions,
   FavoritesCandleStreamSyncResult,
   FavoritesStreamManager,

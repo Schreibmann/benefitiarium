@@ -1,7 +1,9 @@
 import {
+  type CandleScheduleFinalizer,
   type CanonicalStreamCandle,
   type ChartLease,
   type ConsumerRef,
+  createCandleScheduleFinalizer,
   formatProviderSubscriptionKey,
   isStreamCandleInterval,
   type ProviderSubscriptionKey,
@@ -52,6 +54,9 @@ export type CreateMarketStreamHubInput = {
   client: StreamConnectionManagerOptions['client'];
   streamLog?: LiveCandleStreamLog;
   registry?: SubscriptionRegistry;
+  /** RT-05 schedule finalizer; created by default when omitted. */
+  finalizer?: CandleScheduleFinalizer;
+  finalizerTickMs?: number;
 };
 
 /**
@@ -61,6 +66,8 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
   const registry = input.registry ?? new SubscriptionRegistry();
   const candleHandlers = new Set<CandleHandler>();
   const ackHandlers = new Set<AckHandler>();
+  const finalizer = input.finalizer ?? createCandleScheduleFinalizer();
+  const finalizerTickMs = input.finalizerTickMs ?? 500;
   const streamLog =
     input.streamLog ??
     createLiveCandleStreamLog({
@@ -73,24 +80,28 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       },
     });
 
+  const emitCandle = (candle: CanonicalStreamCandle): void => {
+    if (isStreamCandleInterval(candle.interval)) {
+      const providerKey = formatProviderSubscriptionKey({
+        instrumentUid: candle.instrumentUid,
+        interval: candle.interval,
+        candleSource: 'EXCHANGE',
+        waitingClose: candle.waitingClose,
+      });
+      streamLog.candle(candle, {
+        leaseCount: registry.listActiveLeasesForProvider(providerKey).length,
+      });
+    }
+    for (const handler of candleHandlers) {
+      handler(candle);
+    }
+  };
+
   const streamManager = new StreamConnectionManager({
     client: input.client,
     handlers: {
       onCandle: (candle) => {
-        if (isStreamCandleInterval(candle.interval)) {
-          const providerKey = formatProviderSubscriptionKey({
-            instrumentUid: candle.instrumentUid,
-            interval: candle.interval,
-            candleSource: 'EXCHANGE',
-            waitingClose: candle.waitingClose,
-          });
-          streamLog.candle(candle, {
-            leaseCount: registry.listActiveLeasesForProvider(providerKey).length,
-          });
-        }
-        for (const handler of candleHandlers) {
-          handler(candle);
-        }
+        emitCandle(finalizer.observe(candle));
       },
       onSubscriptionAck: (acks) => {
         streamLog.subscriptionAcks(acks);
@@ -100,6 +111,15 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       },
     },
   });
+
+  const tickTimer = setInterval(() => {
+    for (const candle of finalizer.tick()) {
+      emitCandle(candle);
+    }
+  }, finalizerTickMs);
+  if (typeof tickTimer.unref === 'function') {
+    tickTimer.unref();
+  }
 
   const syncDesired = async (): Promise<void> => {
     const desired = registry.desiredProviderKeys();
@@ -142,6 +162,7 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       return registry.listActiveLeasesByConsumerType(consumerType);
     },
     async shutdown() {
+      clearInterval(tickTimer);
       candleHandlers.clear();
       ackHandlers.clear();
       await streamManager.shutdown();
