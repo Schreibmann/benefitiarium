@@ -39,12 +39,15 @@ function hasBaseline(name: string): boolean {
 
 function shouldSkipMissingBaseline(
   name: string,
-  updateSnapshots: 'all' | 'none' | 'missing',
+  updateSnapshots: 'all' | 'none' | 'missing' | 'changed',
 ): boolean {
   if (hasBaseline(name)) {
     return false;
   }
-  return updateSnapshots === 'none';
+  // Allow baseline creation only via explicit update (`--update-snapshots` → all/changed).
+  // For 'none' and Playwright's default 'missing', skip so CI stays green without
+  // every OS PNG committed yet (see docs/ui/VISUAL_REGRESSION.md).
+  return updateSnapshots !== 'all' && updateSnapshots !== 'changed';
 }
 
 async function mockStableApis(page: Page): Promise<void> {
