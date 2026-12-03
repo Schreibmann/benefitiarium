@@ -59,6 +59,14 @@ export const envSchema = z.object({
    */
   LIVE_CANDLE_STREAM_LOG: booleanFromString.default(false),
   /**
+   * When set (e.g. http://127.0.0.1:8791), API uses worker-market-data as stream host
+   * via internal HTTP/SSE instead of in-process MarketStreamHub.
+   * Empty keeps the API MVP in-process hub (tests / single-process dev).
+   */
+  MARKET_STREAM_WORKER_URL: z.string().default(''),
+  /** Listen port for worker-market-data internal hub HTTP (default 8791). */
+  MARKET_STREAM_WORKER_PORT: z.coerce.number().int().positive().default(8791),
+  /**
    * Single-operator Admin API bearer token (BL-088).
    * Empty disables admin routes (anonymous access remains impossible).
    */

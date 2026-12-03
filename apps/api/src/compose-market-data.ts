@@ -47,6 +47,7 @@ import { type ChartLiveGateway, createChartLiveGateway } from './market/chart-li
 import type { ChartMarketDataDeps } from './market/fibonacci-pivot-service.js';
 import { createLiveCandleStreamLog } from './market/live-candle-stream-log.js';
 import { createMarketStreamHub, type MarketStreamHub } from './market/market-stream-hub.js';
+import { createRemoteMarketStreamHub } from './market/remote-market-stream-hub.js';
 import { createTelegramTopicPublisher } from './notifications/telegram-topic-publisher.js';
 
 async function canReachPostgres(db: DbClient): Promise<boolean> {
@@ -223,7 +224,9 @@ export type ComposedMarketData = {
  * Compose market-data deps for chart/pivot read routes, shared stream hub, and Live runtime.
  * Prefers TINVEST_READ_ONLY_TOKEN; falls back to sandbox token for sandbox env.
  *
- * Stream + Live run in-process with the API for this stage (workers host later).
+ * When MARKET_STREAM_WORKER_URL is set, MarketStreamHub is hosted in worker-market-data
+ * (leases + candles over internal HTTP/SSE). Live runtime stays in the API for this slice.
+ * Empty URL keeps the in-process hub (tests / single-process dev).
  */
 export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarketData | null> {
   const readOnly = resolveTinvestToken(env, 'read_only');
@@ -267,11 +270,6 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
   let liveRuntime: LiveRuntime | null = null;
 
   try {
-    const streamClient = await createTinvestStreamClient({
-      token,
-      env: sdkEnv,
-      baseUrl: env.TINVEST_BASE_URL,
-    });
     const streamLog = createLiveCandleStreamLog({
       enabled: env.LIVE_CANDLE_STREAM_LOG,
       logger: createLogger({
@@ -279,70 +277,84 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
         level: env.LOG_LEVEL,
       }),
     });
-    const hub = createMarketStreamHub({
-      client: streamClient,
-      streamLog,
-      gapBackfillFetch: async (window) => {
-        const rawCandles = await api.getCandles({
-          instrumentUid: window.instrumentUid,
-          interval: window.interval,
-          from: new Date(window.from),
-          to: new Date(window.to),
-        });
-        return rawCandles.map((candle) => ({
-          timeStart: candle.time,
-          open: candle.open,
-          high: candle.high,
-          low: candle.low,
-          close: candle.close,
-          volumeLots: candle.volume,
-          isComplete: candle.isComplete,
-          candleSource: window.candleSource,
-        }));
-      },
-    });
-    streamHub = hub;
-    const candlePersistence = await createCandlePersistence();
-    const instrumentCache = new Map<string, string | null>();
-    const materializer = createCandleStreamMaterializer({
-      candles: candlePersistence.candles,
-      instruments: {
-        resolveInstrumentId: async (providerInstrumentUid) => {
-          if (candlePersistence.instruments === null) {
-            return null;
-          }
-          if (instrumentCache.has(providerInstrumentUid)) {
-            return instrumentCache.get(providerInstrumentUid) ?? null;
-          }
-          const linked = await candlePersistence.instruments.findByProviderInstrumentId(
-            't-invest',
-            providerInstrumentUid,
-          );
-          const id = linked === null ? null : linked.id;
-          instrumentCache.set(providerInstrumentUid, id);
-          return id;
+
+    const workerUrl = env.MARKET_STREAM_WORKER_URL.trim();
+    let hub: MarketStreamHub;
+    if (workerUrl.length > 0) {
+      hub = await createRemoteMarketStreamHub({ baseUrl: workerUrl });
+      liveLogger.info('MarketStreamHub via worker-market-data', { workerUrl });
+    } else {
+      const streamClient = await createTinvestStreamClient({
+        token,
+        env: sdkEnv,
+        baseUrl: env.TINVEST_BASE_URL,
+      });
+      hub = createMarketStreamHub({
+        client: streamClient,
+        streamLog,
+        gapBackfillFetch: async (window) => {
+          const rawCandles = await api.getCandles({
+            instrumentUid: window.instrumentUid,
+            interval: window.interval,
+            from: new Date(window.from),
+            to: new Date(window.to),
+          });
+          return rawCandles.map((candle) => ({
+            timeStart: candle.time,
+            open: candle.open,
+            high: candle.high,
+            low: candle.low,
+            close: candle.close,
+            volumeLots: candle.volume,
+            isComplete: candle.isComplete,
+            candleSource: window.candleSource,
+          }));
         },
-      },
-      onSkip: (reason, candle) => {
-        streamLog.clientEvent('candle persist skipped', {
-          reason,
-          instrumentUid: candle.instrumentUid,
-          interval: candle.interval,
-          timeStart: candle.timeStart,
-        });
-      },
-      onError: (error, candle) => {
-        liveLogger.warn('candle persist failed', {
-          instrumentUid: candle.instrumentUid,
-          interval: candle.interval,
-          timeStart: candle.timeStart,
-          error: error instanceof Error ? error.message : 'unknown',
-        });
-      },
-    });
-    hub.subscribeCandles((candle) => {
-      void materializer.persist(candle);
-    });
+      });
+      const candlePersistence = await createCandlePersistence();
+      const instrumentCache = new Map<string, string | null>();
+      const materializer = createCandleStreamMaterializer({
+        candles: candlePersistence.candles,
+        instruments: {
+          resolveInstrumentId: async (providerInstrumentUid) => {
+            if (candlePersistence.instruments === null) {
+              return null;
+            }
+            if (instrumentCache.has(providerInstrumentUid)) {
+              return instrumentCache.get(providerInstrumentUid) ?? null;
+            }
+            const linked = await candlePersistence.instruments.findByProviderInstrumentId(
+              't-invest',
+              providerInstrumentUid,
+            );
+            const id = linked === null ? null : linked.id;
+            instrumentCache.set(providerInstrumentUid, id);
+            return id;
+          },
+        },
+        onSkip: (reason, candle) => {
+          streamLog.clientEvent('candle persist skipped', {
+            reason,
+            instrumentUid: candle.instrumentUid,
+            interval: candle.interval,
+            timeStart: candle.timeStart,
+          });
+        },
+        onError: (error, candle) => {
+          liveLogger.warn('candle persist failed', {
+            instrumentUid: candle.instrumentUid,
+            interval: candle.interval,
+            timeStart: candle.timeStart,
+            error: error instanceof Error ? error.message : 'unknown',
+          });
+        },
+      });
+      hub.subscribeCandles((candle) => {
+        void materializer.persist(candle);
+      });
+    }
+
+    streamHub = hub;
     chartLive = createChartLiveGateway({ hub, streamLog });
     const levelAlerts = createLevelAlertEngine();
     const analyzer = createLiveMarketAnalyzer({
@@ -373,6 +385,7 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
       telegramTopicsConfigured:
         resolveTelegramChatId(env) !== null &&
         parseTelegramTopicId(env.TELEGRAM_TOPIC_LOGS) !== null,
+      streamHost: workerUrl.length > 0 ? 'worker-market-data' : 'api-in-process',
     });
     streamLog.clientEvent('live candle stream logging enabled', {
       chartLive: true,

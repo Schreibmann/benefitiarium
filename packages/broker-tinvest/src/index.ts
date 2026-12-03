@@ -122,6 +122,15 @@ export {
 } from './stream/map-subscription-interval.js';
 export type { InternalSubscriptionStatus } from './stream/map-subscription-status.js';
 export { mapSubscriptionStatus } from './stream/map-subscription-status.js';
+export type {
+  AckHandler,
+  CandleHandler,
+  CreateMarketStreamHubInput,
+  MarketStreamHub,
+  MarketStreamHubLog,
+  MarketStreamRegistryView,
+} from './stream/market-stream-hub.js';
+export { createMarketStreamHub } from './stream/market-stream-hub.js';
 export type { ProviderSubscriptionKey } from './stream/provider-subscription-key.js';
 export {
   formatProviderSubscriptionKey,

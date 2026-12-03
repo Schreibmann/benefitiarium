@@ -9,11 +9,11 @@
 **RU.** **Текущий milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation  
 **EN.** **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**RU.** **Активная задача:** pivot persistence; worker split; UI-017 / UI-008 / UI-009  
-**EN.** **Active task:** pivot persistence; worker split; UI-017 / UI-008 / UI-009
+**RU.** **Активная задача:** Live → `worker-strategy`; UI-017 / UI-008 / UI-009; pivot persistence  
+**EN.** **Active task:** Live → `worker-strategy`; UI-017 / UI-008 / UI-009; pivot persistence
 
-**RU.** **Следующая задача:** worker split; UI-017 / UI-008 / UI-009; pivot persistence  
-**EN.** **Next task:** worker split; UI-017 / UI-008 / UI-009; pivot persistence
+**RU.** **Следующая задача:** move LiveRuntime to `worker-strategy` + harden stream IPC; UI-017 / UI-008 / UI-009; pivot persistence  
+**EN.** **Next task:** move LiveRuntime to `worker-strategy` + harden stream IPC; UI-017 / UI-008 / UI-009; pivot persistence
 
 **RU.** Статусы живут здесь. Не считайте сообщения агента в чате источником истины без CI/верификации.  
 **EN.** Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
@@ -25,7 +25,7 @@
 | M0 — Foundation      | DONE            | EPIC E0 verified locally                                             |
 | M1 — Providers       | IN_PROGRESS     | E1 nearly complete; BL-017 done                                      |
 | M2 — Historical Data | TODO            | needs BL-039 live matrix + BL-031                                    |
-| M3 — Realtime        | IN_PROGRESS     | Shared `MarketStreamHub` + chart CHART leases (API MVP)              |
+| M3 — Realtime        | IN_PROGRESS     | Hub hostable in `worker-market-data` (HTTP/SSE); API WS fan-out      |
 | M4 — Signals         | IN_PROGRESS     | TSE Phase 0–6 + LiveRuntime + BL-106…109 market triggers / Telegram  |
 | M5 — Backtesting     | TODO            | —                                                                    |
 | M6 — Manual Sandbox  | DONE (E7A)      | BL-078…089 on main                                                   |
@@ -115,9 +115,10 @@
 | RT-05 | DONE            | Schedule finalizer (`FINALIZED_BY_SCHEDULE` + late `CORRECTED`); hub tick; calendar gate hook |
 | RT-06 | DONE            | Watermarks + GetCandles overlap backfill on reconnect; hub emits recovered closed bars        |
 | RT-07 | DONE            | Feed health monitor (HEALTHY/STALE/…); hub snapshot; Live blocks non-actionable               |
-| RT-08 | IN_PROGRESS     | Internal `/ws/market-data` fan-out via shared `MarketStreamHub` (API process)                 |
+| RT-08 | DONE (MVP)      | Internal `/ws/market-data` fan-out; hub local or via `MARKET_STREAM_WORKER_URL`               |
 | RT-09 | DONE (MVP)      | Chart CHART leases (display); Independent Live = STRATEGY leases (ADR-011)                    |
 | RT-10 | DONE (MVP)      | LiveRuntime: level alerts + TSE entry confirm → notifications queue (Grammy topics)           |
+| WS-01 | DONE (slice)    | Stream host in `worker-market-data` + internal HTTP/SSE; Live still in API                    |
 
 **RU.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)  
 **EN.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)
@@ -139,6 +140,7 @@
 - Quality: Biome + `pnpm precommit`
 - Web: `/` Landing · `/app` overview · `/app/signals` · `/app/strategies` · `/app/backtesting` · `/app/trading` · `/app/portfolio` · `/charts/:ticker` · `/admin/sandbox`
 - `pnpm dev` поднимает API + web + `worker-notifier`; Live стартует только из UI; остальные воркеры — `pnpm dev:workers`
+- Stream host: `pnpm dev:worker-market-data` + `MARKET_STREAM_WORKER_URL=http://127.0.0.1:8791` (иначе hub in-process в API)
 
 **EN.**
 
@@ -147,19 +149,20 @@
 - Quality: Biome + `pnpm precommit`
 - Web: `/` Landing · `/app` overview · `/app/signals` · `/app/strategies` · `/app/backtesting` · `/app/trading` · `/app/portfolio` · `/charts/:ticker` · `/admin/sandbox`
 - `pnpm dev` starts API + web + `worker-notifier`; Live starts only from UI; other workers via `pnpm dev:workers`
+- Stream host: `pnpm dev:worker-market-data` + `MARKET_STREAM_WORKER_URL=http://127.0.0.1:8791` (else in-process hub in API)
 
 ## Next / Дальше
 
 **RU.**
 
-1. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
+1. Move LiveRuntime to `worker-strategy`; replace sync child-process hub IPC with durable async control plane
 2. UI-017 / UI-008 / UI-009; pivot persistence
 3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
 4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
 
 **EN.**
 
-1. Host stream in `worker-market-data` + Live in `worker-strategy` + IPC to API gateway
+1. Move LiveRuntime to `worker-strategy`; replace sync child-process hub IPC with durable async control plane
 2. UI-017 / UI-008 / UI-009; pivot persistence
 3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
 4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
