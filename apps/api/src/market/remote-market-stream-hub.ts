@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import type {
   AckHandler,
   CandleHandler,
@@ -71,52 +70,40 @@ function isStreamSubscriptionAck(value: unknown): value is StreamSubscriptionAck
   return typeof value.instrumentUid === 'string' && typeof value.status === 'string';
 }
 
-function syncHttpJson(baseUrl: string, method: string, path: string, body?: unknown): unknown {
-  const script = `
-const http = require('node:http');
-const https = require('node:https');
-const u = new URL(process.argv[1]);
-const lib = u.protocol === 'https:' ? https : http;
-const method = process.argv[2];
-const payload = process.argv[3];
-const headers = {};
-if (payload.length > 0) {
-  headers['content-type'] = 'application/json';
-  headers['content-length'] = Buffer.byteLength(payload);
-}
-const req = lib.request(u, { method, headers }, (res) => {
-  const chunks = [];
-  res.on('data', (c) => chunks.push(c));
-  res.on('end', () => {
-    process.stdout.write(Buffer.concat(chunks));
-    process.exit(res.statusCode && res.statusCode >= 400 ? 1 : 0);
-  });
-});
-req.on('error', (e) => { console.error(e.message); process.exit(2); });
-if (payload.length > 0) req.write(payload);
-req.end();
-`;
-  const result = spawnSync(
-    process.execPath,
-    ['-e', script, `${baseUrl}${path}`, method, body === undefined ? '' : JSON.stringify(body)],
-    {
-      encoding: 'utf8',
-      windowsHide: true,
-    },
-  );
-  if (result.status !== 0) {
-    throw new Error(`sync remote hub ${method} ${path} failed: ${result.stderr || result.status}`);
+async function httpJson(
+  baseUrl: string,
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<unknown> {
+  const headers: Record<string, string> = { accept: 'application/json' };
+  const init: RequestInit =
+    body === undefined
+      ? { method, headers }
+      : {
+          method,
+          headers: { ...headers, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        };
+  const response = await fetch(`${baseUrl}${path}`, init);
+  const text = await response.text();
+  let parsed: unknown = {};
+  if (text.length > 0) {
+    parsed = JSON.parse(text);
   }
-  const raw = result.stdout;
-  if (raw.length === 0) {
-    return {};
+  if (!response.ok) {
+    const message =
+      isRecord(parsed) && typeof parsed.message === 'string'
+        ? parsed.message
+        : `remote hub ${method} ${path} failed: ${response.status}`;
+    throw new Error(message);
   }
-  return JSON.parse(raw);
+  return parsed;
 }
 
 /**
  * MarketStreamHub client over worker-market-data internal HTTP + SSE.
- * Sync lease ops use a short-lived Node child (no extra deps); candle/ack fan-in via fetch SSE.
+ * Lease/control ops use async fetch against `/internal/v1/market-stream`; candle/ack fan-in via SSE.
  */
 export async function createRemoteMarketStreamHub(
   input: CreateRemoteMarketStreamHubInput,
@@ -147,24 +134,27 @@ export async function createRemoteMarketStreamHub(
     leaseCache.set(lease.leaseId, lease);
   };
 
-  const syncJson = (method: string, path: string, body?: unknown): unknown =>
-    syncHttpJson(baseUrl, method, path, body);
+  const requestJson = (method: string, path: string, body?: unknown): Promise<unknown> =>
+    httpJson(baseUrl, method, path, body);
 
   const registry: MarketStreamRegistryView = {
-    getLease(leaseId) {
+    async getLease(leaseId) {
       const cached = leaseCache.get(leaseId);
       if (cached !== undefined) {
         return cached;
       }
-      const payload = syncJson('GET', `${HUB_PREFIX}/lease/${encodeURIComponent(leaseId)}`);
+      const payload = await requestJson(
+        'GET',
+        `${HUB_PREFIX}/lease/${encodeURIComponent(leaseId)}`,
+      );
       if (isRecord(payload) && isChartLease(payload.lease)) {
         rememberLease(payload.lease);
         return payload.lease;
       }
       return null;
     },
-    setLeaseStatus(leaseId, status: LeaseStatus, reason = null) {
-      syncJson('POST', `${HUB_PREFIX}/lease/${encodeURIComponent(leaseId)}/status`, {
+    async setLeaseStatus(leaseId, status: LeaseStatus, reason = null) {
+      await requestJson('POST', `${HUB_PREFIX}/lease/${encodeURIComponent(leaseId)}/status`, {
         status,
         reason,
       });
@@ -178,15 +168,15 @@ export async function createRemoteMarketStreamHub(
         });
       }
     },
-    setProviderStatus(providerKey, status, providerSubscriptionId = null) {
-      syncJson('POST', `${HUB_PREFIX}/provider-status`, {
+    async setProviderStatus(providerKey, status, providerSubscriptionId = null) {
+      await requestJson('POST', `${HUB_PREFIX}/provider-status`, {
         providerKey,
         status,
         providerSubscriptionId,
       });
     },
-    listActiveLeasesForProvider(providerKey) {
-      const payload = syncJson(
+    async listActiveLeasesForProvider(providerKey) {
+      const payload = await requestJson(
         'GET',
         `${HUB_PREFIX}/leases-for-provider?providerKey=${encodeURIComponent(providerKey)}`,
       );
@@ -282,7 +272,7 @@ export async function createRemoteMarketStreamHub(
     })();
   };
 
-  const healthPayload = syncJson('GET', `${HUB_PREFIX}/feed-health`);
+  const healthPayload = await requestJson('GET', `${HUB_PREFIX}/feed-health`);
   if (isRecord(healthPayload) && isFeedHealthSnapshot(healthPayload.health)) {
     lastHealth = healthPayload.health;
     if (typeof healthPayload.actionable === 'boolean') {
@@ -293,13 +283,13 @@ export async function createRemoteMarketStreamHub(
 
   return {
     registry,
-    acquire(acquireInput: {
+    async acquire(acquireInput: {
       connectionId: string;
       requestId: string;
       consumer: ConsumerRef;
       key: ProviderSubscriptionKey;
     }) {
-      const payload = syncJson('POST', `${HUB_PREFIX}/acquire`, acquireInput);
+      const payload = await requestJson('POST', `${HUB_PREFIX}/acquire`, acquireInput);
       if (!isRecord(payload) || typeof payload.ok !== 'boolean') {
         throw new Error('invalid acquire response');
       }
@@ -321,8 +311,8 @@ export async function createRemoteMarketStreamHub(
           : 'PROVIDER_LIMIT';
       return { ok: false, reason, lease };
     },
-    release(leaseId) {
-      const payload = syncJson('POST', `${HUB_PREFIX}/release`, { leaseId });
+    async release(leaseId) {
+      const payload = await requestJson('POST', `${HUB_PREFIX}/release`, { leaseId });
       if (!isRecord(payload)) {
         throw new Error('invalid release response');
       }
@@ -335,8 +325,10 @@ export async function createRemoteMarketStreamHub(
         shouldUnsubscribeProvider: payload.shouldUnsubscribeProvider === true,
       };
     },
-    releaseAllForConnection(connectionId) {
-      const payload = syncJson('POST', `${HUB_PREFIX}/release-connection`, { connectionId });
+    async releaseAllForConnection(connectionId) {
+      const payload = await requestJson('POST', `${HUB_PREFIX}/release-connection`, {
+        connectionId,
+      });
       if (!isRecord(payload) || !Array.isArray(payload.released)) {
         return [];
       }
@@ -376,10 +368,10 @@ export async function createRemoteMarketStreamHub(
       };
     },
     async syncDesired() {
-      syncJson('POST', `${HUB_PREFIX}/sync-desired`);
+      await requestJson('POST', `${HUB_PREFIX}/sync-desired`);
     },
-    providerRefCount(providerKey) {
-      const payload = syncJson(
+    async providerRefCount(providerKey) {
+      const payload = await requestJson(
         'GET',
         `${HUB_PREFIX}/provider-ref-count?providerKey=${encodeURIComponent(providerKey)}`,
       );
@@ -388,8 +380,8 @@ export async function createRemoteMarketStreamHub(
       }
       return 0;
     },
-    listLeasesByConsumerType(consumerType) {
-      const payload = syncJson(
+    async listLeasesByConsumerType(consumerType) {
+      const payload = await requestJson(
         'GET',
         `${HUB_PREFIX}/leases?consumerType=${encodeURIComponent(consumerType)}`,
       );
@@ -405,8 +397,8 @@ export async function createRemoteMarketStreamHub(
       }
       return leases;
     },
-    getFeedHealth() {
-      const payload = syncJson('GET', `${HUB_PREFIX}/feed-health`);
+    async getFeedHealth() {
+      const payload = await requestJson('GET', `${HUB_PREFIX}/feed-health`);
       if (isRecord(payload) && isFeedHealthSnapshot(payload.health)) {
         lastHealth = payload.health;
         if (typeof payload.actionable === 'boolean') {
@@ -415,8 +407,8 @@ export async function createRemoteMarketStreamHub(
       }
       return lastHealth;
     },
-    isFeedActionable() {
-      const payload = syncJson('GET', `${HUB_PREFIX}/feed-health`);
+    async isFeedActionable() {
+      const payload = await requestJson('GET', `${HUB_PREFIX}/feed-health`);
       if (isRecord(payload) && typeof payload.actionable === 'boolean') {
         lastActionable = payload.actionable;
         if (isFeedHealthSnapshot(payload.health)) {

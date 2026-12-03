@@ -9,11 +9,11 @@
 **RU.** **Текущий milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation  
 **EN.** **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**RU.** **Активная задача:** harden stream IPC (async control plane); UI-017 / UI-008 / UI-009; pivot persistence  
-**EN.** **Active task:** harden stream IPC (async control plane); UI-017 / UI-008 / UI-009; pivot persistence
+**RU.** **Активная задача:** UI-017 / UI-008 / UI-009; pivot persistence; extract shared Live modules  
+**EN.** **Active task:** UI-017 / UI-008 / UI-009; pivot persistence; extract shared Live modules
 
-**RU.** **Следующая задача:** replace sync child-process hub IPC with durable async control plane; UI-017 / UI-008 / UI-009; pivot persistence  
-**EN.** **Next task:** replace sync child-process hub IPC with durable async control plane; UI-017 / UI-008 / UI-009; pivot persistence
+**RU.** **Следующая задача:** UI-017 / UI-008 / UI-009; pivot persistence; Signal Engine Phase 7  
+**EN.** **Next task:** UI-017 / UI-008 / UI-009; pivot persistence; Signal Engine Phase 7
 
 **RU.** Статусы живут здесь. Не считайте сообщения агента в чате источником истины без CI/верификации.  
 **EN.** Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
@@ -120,6 +120,7 @@
 | RT-10 | DONE (MVP)      | LiveRuntime: level alerts + TSE entry confirm → notifications queue (Grammy topics)           |
 | WS-01 | DONE (slice)    | Stream host in `worker-market-data` + internal HTTP/SSE; Live still in API                    |
 | WS-02 | DONE (slice)    | LiveRuntime host in `worker-strategy` + internal HTTP; API proxies `/api/v1/live/*`           |
+| WS-03 | DONE (slice)    | Async hub control plane (`fetch` ↔ `/internal/v1/market-stream`); no sync child-process IPC   |
 
 **RU.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)  
 **EN.** Guide: [`docs/realtime/TINVEST_REALTIME_CANDLE_STREAM.md`](realtime/TINVEST_REALTIME_CANDLE_STREAM.md) (**v1.3**) · ADR: [`docs/ADR/011-independent-live-runtime-shared-stream.md`](ADR/011-independent-live-runtime-shared-stream.md)
@@ -158,14 +159,14 @@
 
 **RU.**
 
-1. Replace sync child-process hub IPC with durable async control plane; extract shared Live modules (dedupe API/worker copies)
+1. Extract shared Live modules (dedupe API/worker copies of LiveRuntime / remote hub client)
 2. UI-017 / UI-008 / UI-009; pivot persistence
 3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
 4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)
 
 **EN.**
 
-1. Replace sync child-process hub IPC with durable async control plane; extract shared Live modules (dedupe API/worker copies)
+1. Extract shared Live modules (dedupe API/worker copies of LiveRuntime / remote hub client)
 2. UI-017 / UI-008 / UI-009; pivot persistence
 3. Signal Engine Phase 7 — historical replay, backtest costs, Evals reports
 4. Wire more API/worker hard failures into ERRORS topic (platform-wide publisher already exists)

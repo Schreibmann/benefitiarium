@@ -19,10 +19,20 @@ function createTestHub(registry: SubscriptionRegistry): MarketStreamHub {
   const candleHandlers = new Set<(candle: CanonicalStreamCandle) => void>();
   const ackHandlers = new Set<(acks: StreamSubscriptionAck[]) => void>();
   return {
-    registry,
-    acquire: (input) => registry.acquire(input),
-    release: (leaseId) => registry.release(leaseId),
-    releaseAllForConnection: (connectionId) => registry.releaseAllForConnection(connectionId),
+    registry: {
+      getLease: async (leaseId) => registry.getLease(leaseId),
+      setLeaseStatus: async (leaseId, status, reason = null) => {
+        registry.setLeaseStatus(leaseId, status, reason);
+      },
+      setProviderStatus: async (providerKey, status, providerSubscriptionId = null) => {
+        registry.setProviderStatus(providerKey, status, providerSubscriptionId);
+      },
+      listActiveLeasesForProvider: async (providerKey) =>
+        registry.listActiveLeasesForProvider(providerKey),
+    },
+    acquire: async (input) => registry.acquire(input),
+    release: async (leaseId) => registry.release(leaseId),
+    releaseAllForConnection: async (connectionId) => registry.releaseAllForConnection(connectionId),
     subscribeCandles: (handler) => {
       candleHandlers.add(handler);
       return () => {
@@ -36,10 +46,10 @@ function createTestHub(registry: SubscriptionRegistry): MarketStreamHub {
       };
     },
     syncDesired: async () => undefined,
-    providerRefCount: (providerKey) => registry.providerRefCount(providerKey),
-    listLeasesByConsumerType: (consumerType) =>
+    providerRefCount: async (providerKey) => registry.providerRefCount(providerKey),
+    listLeasesByConsumerType: async (consumerType) =>
       registry.listActiveLeasesByConsumerType(consumerType),
-    getFeedHealth: () => ({
+    getFeedHealth: async () => ({
       state: 'HEALTHY',
       connectionState: 'CONNECTED',
       lastMessageAt: null,
@@ -49,7 +59,7 @@ function createTestHub(registry: SubscriptionRegistry): MarketStreamHub {
       reason: 'test',
       evaluatedAt: new Date().toISOString(),
     }),
-    isFeedActionable: () => true,
+    isFeedActionable: async () => true,
     shutdown: async () => undefined,
   };
 }

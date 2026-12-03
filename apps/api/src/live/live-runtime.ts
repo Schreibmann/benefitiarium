@@ -88,11 +88,12 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
   const snapshot = async (): Promise<LiveRuntimeSnapshot> => {
     const desired = await input.runtimeState.get();
     const favorites = await input.favorites.list();
+    const strategyLeases = await input.hub.listLeasesByConsumerType('STRATEGY');
     return {
       status,
       desiredStatus: desired.desiredStatus,
       favoriteCount: favorites.length,
-      strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+      strategyLeaseCount: strategyLeases.length,
       analysisIntervals: [...analysisIntervals],
       lastError,
       updatedAt,
@@ -118,14 +119,14 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
       wanted.map((item) => leaseRequestId(item.instrumentUid, item.interval)),
     );
 
-    for (const lease of input.hub.listLeasesByConsumerType('STRATEGY')) {
+    for (const lease of await input.hub.listLeasesByConsumerType('STRATEGY')) {
       if (!wantedRequestIds.has(lease.requestId)) {
-        input.hub.release(lease.leaseId);
+        await input.hub.release(lease.leaseId);
       }
     }
 
     const activeRequestIds = new Set(
-      input.hub.listLeasesByConsumerType('STRATEGY').map((lease) => lease.requestId),
+      (await input.hub.listLeasesByConsumerType('STRATEGY')).map((lease) => lease.requestId),
     );
 
     for (const item of wanted) {
@@ -133,7 +134,7 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
       if (activeRequestIds.has(requestId)) {
         continue;
       }
-      const result = input.hub.acquire({
+      const result = await input.hub.acquire({
         connectionId: LIVE_RUNTIME_CONNECTION_ID,
         requestId,
         consumer: {
@@ -160,9 +161,10 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
     }
 
     await input.hub.syncDesired();
+    const strategyLeases = await input.hub.listLeasesByConsumerType('STRATEGY');
     input.streamLog?.clientEvent('live runtime strategy leases synced', {
       wantedCount: wanted.length,
-      strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+      strategyLeaseCount: strategyLeases.length,
       favoriteCount: (await input.favorites.list()).length,
       intervals: analysisIntervals.join(','),
     });
@@ -194,53 +196,54 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
   };
 
   const onCandle = (candle: CanonicalStreamCandle): void => {
-    if (status !== 'RUNNING' && status !== 'DEGRADED') {
-      return;
-    }
-    if (!isStreamCandleInterval(candle.interval)) {
-      return;
-    }
-    if (!analysisIntervals.includes(candle.interval)) {
-      return;
-    }
-    if (seenEventIds.has(candle.eventHash)) {
-      return;
-    }
-    seenEventIds.add(candle.eventHash);
-    if (seenEventIds.size > 10_000) {
-      seenEventIds.clear();
-    }
+    void (async () => {
+      if (status !== 'RUNNING' && status !== 'DEGRADED') {
+        return;
+      }
+      if (!isStreamCandleInterval(candle.interval)) {
+        return;
+      }
+      if (!analysisIntervals.includes(candle.interval)) {
+        return;
+      }
+      if (seenEventIds.has(candle.eventHash)) {
+        return;
+      }
+      seenEventIds.add(candle.eventHash);
+      if (seenEventIds.size > 10_000) {
+        seenEventIds.clear();
+      }
 
-    // Leases are acquired with waitingClose:false to share the chart provider key.
-    const providerKey = formatProviderSubscriptionKey({
-      instrumentUid: candle.instrumentUid,
-      interval: candle.interval,
-      candleSource: 'EXCHANGE',
-      waitingClose: false,
-    });
-    const hasStrategyLease = input.hub.registry
-      .listActiveLeasesForProvider(providerKey)
-      .some((lease) => lease.consumer.consumerType === 'STRATEGY');
-    if (!hasStrategyLease) {
-      return;
-    }
-
-    if (!input.hub.isFeedActionable()) {
-      const health = input.hub.getFeedHealth();
-      input.streamLog?.clientEvent('live skipped non-actionable feed', {
-        state: health.state,
-        reason: health.reason,
+      // Leases are acquired with waitingClose:false to share the chart provider key.
+      const providerKey = formatProviderSubscriptionKey({
         instrumentUid: candle.instrumentUid,
+        interval: candle.interval,
+        candleSource: 'EXCHANGE',
+        waitingClose: false,
       });
-      return;
-    }
+      const providerLeases = await input.hub.registry.listActiveLeasesForProvider(providerKey);
+      const hasStrategyLease = providerLeases.some(
+        (lease) => lease.consumer.consumerType === 'STRATEGY',
+      );
+      if (!hasStrategyLease) {
+        return;
+      }
 
-    if (candle.barState === 'UPDATING') {
-      void Promise.resolve(evaluateLiveAlerts(candle))
-        .then(async (alerts) => {
+      if (!(await input.hub.isFeedActionable())) {
+        const health = await input.hub.getFeedHealth();
+        input.streamLog?.clientEvent('live skipped non-actionable feed', {
+          state: health.state,
+          reason: health.reason,
+          instrumentUid: candle.instrumentUid,
+        });
+        return;
+      }
+
+      if (candle.barState === 'UPDATING') {
+        try {
+          const alerts = await Promise.resolve(evaluateLiveAlerts(candle));
           await publishLevelAlerts(alerts);
-        })
-        .catch((error: unknown) => {
+        } catch (error: unknown) {
           lastError = error instanceof Error ? error.message : 'live alert failed';
           status = 'DEGRADED';
           stamp();
@@ -248,18 +251,17 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
             message: lastError,
             instrumentUid: candle.instrumentUid,
           });
-        });
-      return;
-    }
+        }
+        return;
+      }
 
-    void Promise.resolve(evaluate(candle))
-      .then(async (candidate) => {
+      try {
+        const candidate = await Promise.resolve(evaluate(candle));
         if (candidate === null) {
           return;
         }
         await publishCandidate(candidate);
-      })
-      .catch((error: unknown) => {
+      } catch (error: unknown) {
         lastError = error instanceof Error ? error.message : 'analyze failed';
         status = 'DEGRADED';
         stamp();
@@ -267,7 +269,8 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
           message: lastError,
           instrumentUid: candle.instrumentUid,
         });
-      });
+      }
+    })();
   };
 
   const ensureCandleSubscription = (): void => {
@@ -299,17 +302,18 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
         }
         stamp();
         const favorites = await input.favorites.list();
+        const strategyLeaseCount = (await input.hub.listLeasesByConsumerType('STRATEGY')).length;
         input.streamLog?.clientEvent('live runtime started', {
           status,
           favoriteCount: favorites.length,
-          strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+          strategyLeaseCount,
           lastError,
         });
         await input.topics?.publishLog('Live started', {
           source: 'ui',
           status,
           favoriteCount: favorites.length,
-          strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+          strategyLeaseCount,
           lastError,
         });
         if (favorites.length === 0) {
@@ -341,17 +345,18 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
       input.streamLog?.clientEvent('live runtime stopping', {});
       try {
         await input.runtimeState.setDesiredStatus('STOPPED');
-        input.hub.releaseAllForConnection(LIVE_RUNTIME_CONNECTION_ID);
+        await input.hub.releaseAllForConnection(LIVE_RUNTIME_CONNECTION_ID);
         await input.hub.syncDesired();
         status = 'STOPPED';
         lastError = null;
         stamp();
+        const strategyLeaseCount = (await input.hub.listLeasesByConsumerType('STRATEGY')).length;
         input.streamLog?.clientEvent('live runtime stopped', {
-          strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+          strategyLeaseCount,
         });
         await input.topics?.publishLog('Live stopped', {
           source: 'ui',
-          strategyLeaseCount: input.hub.listLeasesByConsumerType('STRATEGY').length,
+          strategyLeaseCount,
         });
       } catch (error: unknown) {
         lastError = error instanceof Error ? error.message : 'stop failed';
@@ -381,7 +386,7 @@ export function createLiveRuntime(input: CreateLiveRuntimeInput): LiveRuntime {
         unsubscribeCandles();
         unsubscribeCandles = null;
       }
-      input.hub.releaseAllForConnection(LIVE_RUNTIME_CONNECTION_ID);
+      await input.hub.releaseAllForConnection(LIVE_RUNTIME_CONNECTION_ID);
       await input.hub.syncDesired();
       status = 'STOPPED';
       stamp();

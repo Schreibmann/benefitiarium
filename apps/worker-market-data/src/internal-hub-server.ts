@@ -159,8 +159,8 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
     if (method === 'GET' && path === `${INTERNAL_HUB_PREFIX}/health`) {
       sendJson(res, 200, {
         ok: true,
-        feed: hub.getFeedHealth(),
-        actionable: hub.isFeedActionable(),
+        feed: await hub.getFeedHealth(),
+        actionable: await hub.isFeedActionable(),
       });
       return;
     }
@@ -197,7 +197,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
       sendJson(
         res,
         200,
-        hub.acquire({
+        await hub.acquire({
           connectionId,
           requestId,
           consumer,
@@ -214,7 +214,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         sendJson(res, 400, { error: 'INVALID_RELEASE' });
         return;
       }
-      sendJson(res, 200, hub.release(leaseId));
+      sendJson(res, 200, await hub.release(leaseId));
       return;
     }
 
@@ -225,7 +225,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         sendJson(res, 400, { error: 'INVALID_RELEASE_CONNECTION' });
         return;
       }
-      sendJson(res, 200, { released: hub.releaseAllForConnection(connectionId) });
+      sendJson(res, 200, { released: await hub.releaseAllForConnection(connectionId) });
       return;
     }
 
@@ -237,8 +237,8 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
 
     if (method === 'GET' && path === `${INTERNAL_HUB_PREFIX}/feed-health`) {
       sendJson(res, 200, {
-        health: hub.getFeedHealth(),
-        actionable: hub.isFeedActionable(),
+        health: await hub.getFeedHealth(),
+        actionable: await hub.isFeedActionable(),
       });
       return;
     }
@@ -249,13 +249,13 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         sendJson(res, 400, { error: 'INVALID_CONSUMER_TYPE' });
         return;
       }
-      sendJson(res, 200, { leases: hub.listLeasesByConsumerType(consumerType) });
+      sendJson(res, 200, { leases: await hub.listLeasesByConsumerType(consumerType) });
       return;
     }
 
     if (method === 'GET' && path.startsWith(`${INTERNAL_HUB_PREFIX}/lease/`)) {
       const leaseId = decodeURIComponent(path.slice(`${INTERNAL_HUB_PREFIX}/lease/`.length));
-      const lease: ChartLease | null = hub.registry.getLease(leaseId);
+      const lease: ChartLease | null = await hub.registry.getLease(leaseId);
       sendJson(res, 200, { lease });
       return;
     }
@@ -275,7 +275,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         return;
       }
       const reason = typeof body.reason === 'string' || body.reason === null ? body.reason : null;
-      hub.registry.setLeaseStatus(leaseId, status, reason);
+      await hub.registry.setLeaseStatus(leaseId, status, reason);
       sendJson(res, 200, { ok: true });
       return;
     }
@@ -287,7 +287,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         return;
       }
       sendJson(res, 200, {
-        leases: hub.registry.listActiveLeasesForProvider(providerKey),
+        leases: await hub.registry.listActiveLeasesForProvider(providerKey),
       });
       return;
     }
@@ -304,7 +304,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         typeof body.providerSubscriptionId === 'string' || body.providerSubscriptionId === null
           ? body.providerSubscriptionId
           : null;
-      hub.registry.setProviderStatus(providerKey, status, providerSubscriptionId);
+      await hub.registry.setProviderStatus(providerKey, status, providerSubscriptionId);
       sendJson(res, 200, { ok: true });
       return;
     }
@@ -315,7 +315,7 @@ export function createInternalHubServer(hub: MarketStreamHub): InternalHubServer
         sendJson(res, 400, { error: 'INVALID_PROVIDER_KEY' });
         return;
       }
-      sendJson(res, 200, { refCount: hub.providerRefCount(providerKey) });
+      sendJson(res, 200, { refCount: await hub.providerRefCount(providerKey) });
       return;
     }
 

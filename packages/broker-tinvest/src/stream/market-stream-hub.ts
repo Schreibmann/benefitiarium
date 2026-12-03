@@ -45,17 +45,18 @@ export type MarketStreamHubLog = {
 };
 
 /**
- * Registry surface used by chart gateway + Live (local class or remote IPC facade).
+ * Registry surface used by chart gateway + Live (local class or remote HTTP facade).
+ * Control ops are async so remote hubs can use durable fetch (no sync child-process IPC).
  */
 export type MarketStreamRegistryView = {
-  getLease: (leaseId: string) => ChartLease | null;
-  setLeaseStatus: (leaseId: string, status: LeaseStatus, reason?: string | null) => void;
+  getLease: (leaseId: string) => Promise<ChartLease | null>;
+  setLeaseStatus: (leaseId: string, status: LeaseStatus, reason?: string | null) => Promise<void>;
   setProviderStatus: (
     providerKey: string,
     status: LeaseStatus,
     providerSubscriptionId?: string | null,
-  ) => void;
-  listActiveLeasesForProvider: (providerKey: string) => ChartLease[];
+  ) => Promise<void>;
+  listActiveLeasesForProvider: (providerKey: string) => Promise<ChartLease[]>;
 };
 
 const noopStreamLog: MarketStreamHubLog = {
@@ -71,31 +72,34 @@ export type MarketStreamHub = {
     requestId: string;
     consumer: ConsumerRef;
     key: ProviderSubscriptionKey;
-  }) =>
+  }) => Promise<
     | { ok: true; lease: ChartLease; providerCreated: boolean }
     | {
         ok: false;
         reason: 'PROVIDER_LIMIT' | 'DUPLICATE_REQUEST' | 'RATE_LIMITED';
         lease: ChartLease | null;
-      };
-  release: (leaseId: string) => {
+      }
+  >;
+  release: (leaseId: string) => Promise<{
     lease: ChartLease | null;
     providerKey: string | null;
     providerRefCount: number;
     shouldUnsubscribeProvider: boolean;
-  };
-  releaseAllForConnection: (connectionId: string) => Array<{
-    lease: ChartLease;
-    providerKey: string;
-    shouldUnsubscribeProvider: boolean;
   }>;
+  releaseAllForConnection: (connectionId: string) => Promise<
+    Array<{
+      lease: ChartLease;
+      providerKey: string;
+      shouldUnsubscribeProvider: boolean;
+    }>
+  >;
   subscribeCandles: (handler: CandleHandler) => () => void;
   subscribeAcks: (handler: AckHandler) => () => void;
   syncDesired: () => Promise<void>;
-  providerRefCount: (providerKey: string) => number;
-  listLeasesByConsumerType: (consumerType: ConsumerRef['consumerType']) => ChartLease[];
-  getFeedHealth: () => FeedHealthSnapshot;
-  isFeedActionable: () => boolean;
+  providerRefCount: (providerKey: string) => Promise<number>;
+  listLeasesByConsumerType: (consumerType: ConsumerRef['consumerType']) => Promise<ChartLease[]>;
+  getFeedHealth: () => Promise<FeedHealthSnapshot>;
+  isFeedActionable: () => Promise<boolean>;
   shutdown: () => Promise<void>;
 };
 
@@ -207,15 +211,30 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
     await streamManager.syncDesiredSubscriptions(desired);
   };
 
+  const registryView: MarketStreamRegistryView = {
+    async getLease(leaseId) {
+      return registry.getLease(leaseId);
+    },
+    async setLeaseStatus(leaseId, status, reason = null) {
+      registry.setLeaseStatus(leaseId, status, reason);
+    },
+    async setProviderStatus(providerKey, status, providerSubscriptionId = null) {
+      registry.setProviderStatus(providerKey, status, providerSubscriptionId);
+    },
+    async listActiveLeasesForProvider(providerKey) {
+      return registry.listActiveLeasesForProvider(providerKey);
+    },
+  };
+
   return {
-    registry,
-    acquire(acquireInput) {
+    registry: registryView,
+    async acquire(acquireInput) {
       return registry.acquire(acquireInput);
     },
-    release(leaseId) {
+    async release(leaseId) {
       return registry.release(leaseId);
     },
-    releaseAllForConnection(connectionId) {
+    async releaseAllForConnection(connectionId) {
       return registry.releaseAllForConnection(connectionId);
     },
     subscribeCandles(handler) {
@@ -231,16 +250,16 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       };
     },
     syncDesired,
-    providerRefCount(providerKey) {
+    async providerRefCount(providerKey) {
       return registry.providerRefCount(providerKey);
     },
-    listLeasesByConsumerType(consumerType) {
+    async listLeasesByConsumerType(consumerType) {
       return registry.listActiveLeasesByConsumerType(consumerType);
     },
-    getFeedHealth() {
+    async getFeedHealth() {
       return feedHealth.evaluate();
     },
-    isFeedActionable() {
+    async isFeedActionable() {
       return feedHealth.isActionable();
     },
     async shutdown() {
