@@ -7,7 +7,12 @@ import {
 import { applyLocalEnvFile, loadEnv, requireTinvestToken } from '@moex/config';
 import { createBrokerFavoritesRepository } from '@moex/live';
 import { createLogger } from '@moex/observability';
-import { createFibonacciPivotLevelsRepository, createPsqlDbClient } from '@moex/persistence';
+import {
+  createFibonacciPivotLevelsRepository,
+  createMarketSignalsRepository,
+  createPsqlDbClient,
+} from '@moex/persistence';
+import { createFibPivotErrorTopics, publishFibPivotJobFailure } from './error-topics.js';
 import { resolveInstrumentUniverse } from './instrument-universe.js';
 import { createJobLock } from './job-lock.js';
 import { createFibPivotMetrics } from './metrics.js';
@@ -41,6 +46,12 @@ async function main(): Promise<void> {
 
   const db = createPsqlDbClient();
   const pivotLevels = createFibonacciPivotLevelsRepository(db);
+  const marketSignals = createMarketSignalsRepository(db);
+  const topics = createFibPivotErrorTopics({
+    env,
+    marketSignals,
+    logger,
+  });
   const metrics = createFibPivotMetrics();
   const lock = createJobLock();
 
@@ -96,12 +107,14 @@ async function main(): Promise<void> {
         metricsJobsFailed: snap.jobsFailed,
         metricsRetries: snap.retries,
       });
+      void publishFibPivotJobFailure({ topics, jobType: summary.jobType, summary });
     },
     onJobError: (jobType, error) => {
       logger.error('fib pivot job crashed', {
         jobType,
         message: error instanceof Error ? error.message : String(error),
       });
+      void publishFibPivotJobFailure({ topics, jobType, error });
     },
   });
 

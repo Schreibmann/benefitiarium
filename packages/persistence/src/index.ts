@@ -152,3 +152,9 @@ export type { PersistedSandboxCommandRequest } from './repos/sandbox-command-req
 export { parsePersistedSandboxCommandRequest } from './repos/sandbox-command-request.js';
 export type { SandboxOperationRepository } from './repos/sandbox-operations.js';
 export { createSandboxOperationRepository } from './repos/sandbox-operations.js';
+export type {
+  TelegramTopicPublisher,
+  TelegramTopicPublisherLogger,
+  TelegramTopicPublisherOptions,
+} from './telegram-topic-publisher.js';
+export { createTelegramTopicPublisher } from './telegram-topic-publisher.js';
