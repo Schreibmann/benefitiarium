@@ -2,15 +2,21 @@ import type { MarketDataProvider, ProviderInstrument } from '@moex/contracts';
 import type { Candle, CandleInterval, InstrumentId } from '@moex/domain';
 import { parseInstrumentId } from '@moex/domain';
 import {
+  type CalculatedPivotPeriod,
   type ChartTimeframe,
   FIBONACCI_PIVOT_ALGORITHM_ID,
   FIBONACCI_PIVOT_ALGORITHM_VERSION,
   FIBONACCI_PIVOT_COEFFICIENTS,
   FIBONACCI_PIVOT_TIMEFRAME_MAP,
   generateHistoricalPivots,
+  type ReferencePeriodOHLC,
   type ReferenceTimeframe,
 } from '@moex/indicators';
-import type { FuturesCatalogCacheRepository } from '@moex/persistence';
+import type {
+  FibonacciPivotLevelsRepository,
+  FibonacciPivotLevelUpsertInput,
+  FuturesCatalogCacheRepository,
+} from '@moex/persistence';
 import { referencePeriodsFromCandles, tradingPeriodsFromReference } from './reference-periods.js';
 
 export type FibonacciPivotPeriodDto = {
@@ -70,6 +76,8 @@ export type ChartMarketDataDeps = {
   marketData: MarketDataProvider;
   /** Optional durable Futures catalog snapshot for RESOURCE_EXHAUSTED fallback. */
   futuresCatalogCache?: FuturesCatalogCacheRepository;
+  /** Optional durable Fibonacci pivot store (Phase 3); chart still computes on-read. */
+  pivotLevels?: FibonacciPivotLevelsRepository;
 };
 
 const CHART_INTERVALS = new Set<CandleInterval>(['1m', '5m', '1h']);
@@ -83,6 +91,52 @@ export function parseChartTimeframe(value: string): ChartTimeframe {
 
 function toApiReferenceTimeframe(value: ReferenceTimeframe): '1D' | '1W' {
   return value === '1d' ? '1D' : '1W';
+}
+
+function toUpsertInput(
+  period: CalculatedPivotPeriod,
+  source: ReferencePeriodOHLC | undefined,
+): FibonacciPivotLevelUpsertInput {
+  return {
+    instrumentUid: period.instrumentUid,
+    chartTimeframe: period.chartTimeframe,
+    referenceTimeframe: toApiReferenceTimeframe(period.referenceTimeframe),
+    sourcePeriodId: period.sourcePeriodId,
+    sourcePeriodStart: period.sourcePeriodStart.toISOString(),
+    sourcePeriodEnd: period.sourcePeriodEnd.toISOString(),
+    validPeriodId: period.validPeriodId,
+    validFrom: period.validFrom.toISOString(),
+    validTo: period.validTo.toISOString(),
+    sourceHigh: period.sourceOHLC.high,
+    sourceLow: period.sourceOHLC.low,
+    sourceClose: period.sourceOHLC.close,
+    pivot: period.levels.p,
+    r1: period.levels.r1,
+    r2: period.levels.r2,
+    r3: period.levels.r3,
+    s1: period.levels.s1,
+    s2: period.levels.s2,
+    s3: period.levels.s3,
+    algorithmId: period.algorithmId,
+    algorithmVersion: period.algorithmVersion,
+    configHash: period.configHash,
+    sourceHash: period.sourceHash,
+    sourceProvider: source?.source.provider ?? 't-invest',
+    sourceInterval: source?.source.interval ?? period.referenceTimeframe,
+    aggregationMethod: source?.source.aggregationMethod ?? 'NATIVE',
+    calculatedAt: period.calculatedAt.toISOString(),
+  };
+}
+
+async function persistGeneratedPivots(
+  repo: FibonacciPivotLevelsRepository,
+  periods: readonly CalculatedPivotPeriod[],
+  sources: readonly ReferencePeriodOHLC[],
+): Promise<void> {
+  for (const period of periods) {
+    const source = sources.find((row) => row.periodId === period.sourcePeriodId);
+    await repo.upsert(toUpsertInput(period, source));
+  }
 }
 
 export async function lookupInstrumentByTicker(
@@ -205,6 +259,14 @@ export async function getFibonacciPivots(
       calculatedAt: period.calculatedAt.toISOString(),
     };
   });
+
+  if (deps.pivotLevels !== undefined && generated.periods.length > 0) {
+    try {
+      await persistGeneratedPivots(deps.pivotLevels, generated.periods, sources);
+    } catch {
+      // Persistence must not break on-read chart/API responses.
+    }
+  }
 
   const meta: FibonacciPivotResponseDto['meta'] = {
     requestedFrom: input.from.toISOString(),

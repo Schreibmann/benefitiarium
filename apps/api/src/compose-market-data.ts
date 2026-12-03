@@ -12,6 +12,7 @@ import { createLogger } from '@moex/observability';
 import {
   type CandleRepository,
   createCandleRepository,
+  createFibonacciPivotLevelsRepository,
   createFuturesCatalogCacheRepository,
   createInstrumentRepository,
   createLiveRuntimeStateRepository,
@@ -26,6 +27,7 @@ import {
   createPsqlDbClient,
   type DbClient,
   type FavoritesRepository,
+  type FibonacciPivotLevelsRepository,
   type FuturesCatalogCacheRepository,
   type InstrumentRepository,
   type LiveRuntimeStateRepository,
@@ -112,6 +114,30 @@ async function candlesStreamSchemaReady(db: DbClient): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+async function fibonacciPivotLevelsSchemaReady(db: DbClient): Promise<boolean> {
+  try {
+    const exists = await db.queryJsonValue<boolean | null>(
+      `SELECT to_json(to_regclass('public.fibonacci_pivot_levels') IS NOT NULL)`,
+    );
+    return exists === true;
+  } catch {
+    return false;
+  }
+}
+
+async function tryCreateFibonacciPivotLevels(): Promise<
+  FibonacciPivotLevelsRepository | undefined
+> {
+  const db = createPsqlDbClient();
+  if (!(await canReachPostgres(db)) || !(await fibonacciPivotLevelsSchemaReady(db))) {
+    if (db.close !== undefined) {
+      await db.close();
+    }
+    return undefined;
+  }
+  return createFibonacciPivotLevelsRepository(db);
 }
 
 async function createCandlePersistence(): Promise<{
@@ -255,9 +281,11 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
     ...(historyTrades !== undefined ? { historyTrades } : {}),
   });
   const futuresCatalogCache = await tryCreateFuturesCatalogCache();
+  const pivotLevels = await tryCreateFibonacciPivotLevels();
   const chartDeps: ChartMarketDataDeps = {
     marketData,
     ...(futuresCatalogCache !== undefined ? { futuresCatalogCache } : {}),
+    ...(pivotLevels !== undefined ? { pivotLevels } : {}),
   };
 
   const livePersistence = await createLivePersistence();

@@ -24,6 +24,7 @@ export const MIGRATION_FILES = [
   '005_market_signals_notifications.sql',
   '006_notifications_forum_topics.sql',
   '007_candles_stream_lifecycle.sql',
+  '008_fibonacci_pivot_levels.sql',
 ] as const;
 
 export type { MemoryAuditLogStore } from './audit/memory.js';
@@ -82,6 +83,19 @@ export {
   createFavoritesRepository,
   createMemoryFavoritesRepository,
 } from './repos/favorites.js';
+export type {
+  FibonacciPivotAggregationMethod,
+  FibonacciPivotChartTimeframe,
+  FibonacciPivotLevelLookupKey,
+  FibonacciPivotLevelRow,
+  FibonacciPivotLevelsRepository,
+  FibonacciPivotLevelUpsertInput,
+  FibonacciPivotReferenceTimeframe,
+} from './repos/fibonacci-pivot-levels.js';
+export {
+  createFibonacciPivotLevelsRepository,
+  createMemoryFibonacciPivotLevelsRepository,
+} from './repos/fibonacci-pivot-levels.js';
 export type {
   FuturesCatalogCacheRepository,
   FuturesCatalogCacheRow,
