@@ -40,5 +40,5 @@
 
 ## Out of scope / Вне скоупа
 
-**RU.** Полный axe/CI gate; UI-017 screenshot regression; instrument chart a11y (UI-008).  
-**EN.** Full axe/CI gate; UI-017 screenshot regression; instrument chart a11y (UI-008).
+**RU.** Полный axe/CI gate; instrument chart a11y. UI-017 screenshot regression — см. [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).  
+**EN.** Full axe/CI gate; instrument chart a11y. UI-017 screenshot regression — see [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).

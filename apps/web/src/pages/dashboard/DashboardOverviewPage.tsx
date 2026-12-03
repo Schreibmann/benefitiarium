@@ -95,8 +95,8 @@ export function DashboardOverviewPage() {
               title="Инструмент не выбран"
               description="Выберите инструмент, чтобы загрузить историю. Пустой график без фиктивных кривых."
               action={
-                <Button href="/app/analytics" variant="secondary">
-                  Открыть аналитику
+                <Button href="/app/market" variant="secondary">
+                  Открыть рынок
                 </Button>
               }
             />
@@ -110,8 +110,8 @@ export function DashboardOverviewPage() {
               title="Избранное из T-Invest"
               description="Список подтягивается из брокера (GetFavorites). Меняйте его в приложении T-Invest — синхронизация при старте Live."
               action={
-                <Button href="/app/analytics" variant="secondary" size="sm">
-                  Открыть график
+                <Button href="/app/market" variant="secondary" size="sm">
+                  Открыть рынок
                 </Button>
               }
             />

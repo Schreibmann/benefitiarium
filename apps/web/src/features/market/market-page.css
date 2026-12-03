@@ -1,0 +1,41 @@
+.market-page {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.market-page__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.market-page__heading {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-2xl);
+}
+
+.market-page__lede {
+  margin: 0;
+  max-width: 42rem;
+  color: var(--text-secondary);
+}
+
+.market-page__ticker {
+  display: block;
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.market-page__name {
+  display: block;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+.market-page__warn {
+  margin: var(--space-3) 0 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}

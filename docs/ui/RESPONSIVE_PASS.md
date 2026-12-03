@@ -51,5 +51,5 @@
 
 ## Out of scope / Вне скоупа
 
-**RU.** UI-008 Instrument chart layout; UI-016 a11y audit; screenshot visual regression (UI-017).  
-**EN.** UI-008 Instrument chart layout; UI-016 a11y audit; screenshot visual regression (UI-017).
+**RU.** Instrument chart layout polish. UI-016 a11y — [`A11Y_PASS.md`](A11Y_PASS.md). UI-017 visual — [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).  
+**EN.** Instrument chart layout polish. UI-016 a11y — [`A11Y_PASS.md`](A11Y_PASS.md). UI-017 visual — [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).

@@ -2,6 +2,7 @@ import type {
   FuturesCategoryBucket,
   FuturesFamily,
   FuturesFamilyContract,
+  FuturesListCategory,
   InstrumentLookup,
 } from './types.js';
 
@@ -33,6 +34,27 @@ export function findContractInCatalog(
     const found = findContractInFamilies(bucket.families, ticker);
     if (found !== null) {
       return found;
+    }
+  }
+  return null;
+}
+
+export type CatalogContractContext = {
+  category: FuturesListCategory;
+  family: FuturesFamily;
+  contract: FuturesFamilyContract;
+};
+
+export function findContractContextInCatalog(
+  categories: FuturesCategoryBucket[],
+  ticker: string,
+): CatalogContractContext | null {
+  for (const bucket of categories) {
+    for (const family of bucket.families) {
+      const contract = findContractInFamilies([family], ticker);
+      if (contract !== null) {
+        return { category: bucket.category, family, contract };
+      }
     }
   }
   return null;

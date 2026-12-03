@@ -19,5 +19,7 @@ describe('app-shell nav-items', () => {
   it('returns page titles for shell topbar', () => {
     expect(pageTitleForPath('/app')).toBe('Обзор');
     expect(pageTitleForPath('/app/trading')).toBe('Торговля');
+    expect(pageTitleForPath('/app/market')).toBe('Рынок');
+    expect(pageTitleForPath('/app/market/NG-12.26')).toBe('Инструмент');
   });
 });

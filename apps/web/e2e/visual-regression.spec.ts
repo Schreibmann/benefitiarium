@@ -1,0 +1,170 @@
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { expect, type Page, type Route, test } from '@playwright/test';
+
+const VIEWPORT: { width: number; height: number } = { width: 1440, height: 900 };
+const SNAPSHOT_DIR = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'visual-regression.spec.ts-snapshots',
+);
+
+const STOPPED_LIVE: {
+  status: 'STOPPED';
+  desiredStatus: 'STOPPED';
+  favoriteCount: number;
+  strategyLeaseCount: number;
+  analysisIntervals: string[];
+  lastError: null;
+  updatedAt: string;
+} = {
+  status: 'STOPPED',
+  desiredStatus: 'STOPPED',
+  favoriteCount: 0,
+  strategyLeaseCount: 0,
+  analysisIntervals: ['5m', '1h'],
+  lastError: null,
+  updatedAt: '2026-01-15T12:00:00.000Z',
+};
+
+type ThemeMode = 'dark' | 'light';
+
+function snapshotFileName(name: string): string {
+  return `${name}-chromium-${process.platform}.png`;
+}
+
+function hasBaseline(name: string): boolean {
+  return existsSync(join(SNAPSHOT_DIR, snapshotFileName(name)));
+}
+
+function shouldSkipMissingBaseline(
+  name: string,
+  updateSnapshots: 'all' | 'none' | 'missing' | 'changed',
+): boolean {
+  if (hasBaseline(name)) {
+    return false;
+  }
+  // Allow baseline creation only via explicit update (`--update-snapshots` → all/changed).
+  // For 'none' and Playwright's default 'missing', skip so CI stays green without
+  // every OS PNG committed yet (see docs/ui/VISUAL_REGRESSION.md).
+  return updateSnapshots !== 'all' && updateSnapshots !== 'changed';
+}
+
+async function mockStableApis(page: Page): Promise<void> {
+  await page.route('**/api/v1/live**', async (route: Route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(STOPPED_LIVE),
+    });
+  });
+  await page.route('**/api/v1/favorites**', async (route: Route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: [] }),
+    });
+  });
+}
+
+async function prepareStablePage(page: Page, theme: ThemeMode): Promise<void> {
+  await page.addInitScript(
+    ({ themeMode, onboardingKey, sidebarKey }) => {
+      window.localStorage.setItem('benefitiarium.theme', themeMode);
+      window.localStorage.setItem(sidebarKey, '0');
+      window.localStorage.setItem(
+        onboardingKey,
+        JSON.stringify({
+          'connect-market-data': 'not_started',
+          watchlist: 'not_started',
+          'instrument-history': 'not_started',
+          'first-strategy': 'not_started',
+          'sandbox-account': 'not_started',
+          'sandbox-run': 'not_started',
+        }),
+      );
+    },
+    {
+      themeMode: theme,
+      onboardingKey: 'benefitiarium.onboarding.v1',
+      sidebarKey: 'benefitiarium.sidebar.collapsed',
+    },
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(VIEWPORT);
+  await mockStableApis(page);
+}
+
+async function assertTheme(page: Page, theme: ThemeMode): Promise<void> {
+  await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+}
+
+test.describe('Visual regression (UI-017)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test('Landing dark', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('landing-dark', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('landing-dark')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'dark');
+    await page.goto('/');
+    await assertTheme(page, 'dark');
+    await expect(page.locator('#landing-main')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveScreenshot('landing-dark.png', {
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  });
+
+  test('Landing light', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('landing-light', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('landing-light')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'light');
+    await page.goto('/');
+    await assertTheme(page, 'light');
+    await expect(page.locator('#landing-main')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page).toHaveScreenshot('landing-light.png', {
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  });
+
+  test('Dashboard overview dark', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('dashboard-dark', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('dashboard-dark')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'dark');
+    await page.goto('/app');
+    await assertTheme(page, 'dark');
+    await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
+    await expect(page).toHaveScreenshot('dashboard-dark.png', {
+      animations: 'disabled',
+      caret: 'hide',
+      mask: [page.locator('.dash-overview__date')],
+    });
+  });
+
+  test('Dashboard overview light', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('dashboard-light', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('dashboard-light')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'light');
+    await page.goto('/app');
+    await assertTheme(page, 'light');
+    await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
+    await expect(page).toHaveScreenshot('dashboard-light.png', {
+      animations: 'disabled',
+      caret: 'hide',
+      mask: [page.locator('.dash-overview__date')],
+    });
+  });
+});

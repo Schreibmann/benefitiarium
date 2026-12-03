@@ -23,6 +23,16 @@
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
 }
 
+.price-chart--embedded {
+  min-height: 0;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: var(--text-primary);
+  background: transparent;
+  font-family: inherit;
+}
+
 .price-chart,
 .price-chart * {
   outline: none;
@@ -108,6 +118,18 @@
 .price-chart__error {
   color: var(--chart-down);
   margin: 0.5rem 0;
+}
+
+.price-chart__warning {
+  color: light-dark(#9a6700, #f0a202);
+  margin: 0.5rem 0;
+}
+
+.price-chart__health {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
 }
 
 .price-chart__canvas {
