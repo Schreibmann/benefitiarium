@@ -14,6 +14,7 @@
     "dev:worker-backtest": "pnpm --filter @moex/worker-backtest dev",
     "dev:worker-signals": "pnpm --filter @moex/worker-signals dev",
     "dev:worker-notifier": "pnpm --filter @moex/worker-notifier dev",
+    "dev:worker-fib-pivots": "pnpm --filter @moex/worker-fib-pivots dev",
     "dev:workers": "turbo run dev --parallel --filter=@moex/worker-*",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",

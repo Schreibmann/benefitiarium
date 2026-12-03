@@ -37,6 +37,15 @@ describe('loadEnv', () => {
     expect(env.MARKET_STREAM_WORKER_PORT).toBe(8791);
     expect(env.STRATEGY_WORKER_URL).toBe('');
     expect(env.STRATEGY_WORKER_PORT).toBe(8792);
+    expect(env.FIB_PIVOT_DAILY_POLL_MS).toBe(900_000);
+    expect(env.FIB_PIVOT_WEEKLY_POLL_MS).toBe(3_600_000);
+    expect(env.FIB_PIVOT_RECONCILE_POLL_MS).toBe(21_600_000);
+    expect(env.FIB_PIVOT_DAILY_LOOKBACK_DAYS).toBe(5);
+    expect(env.FIB_PIVOT_WEEKLY_LOOKBACK_DAYS).toBe(28);
+    expect(env.FIB_PIVOT_RECONCILE_LOOKBACK_DAYS).toBe(14);
+    expect(env.FIB_PIVOT_INSTRUMENT_UIDS).toBe('');
+    expect(env.FIB_PIVOT_MAX_RETRIES).toBe(3);
+    expect(env.FIB_PIVOT_RETRY_BASE_MS).toBe(500);
   });
 
   it('resolves TELEGRAM_CHAT_ID over legacy CHANNEL_ID', () => {

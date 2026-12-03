@@ -79,9 +79,20 @@ export type FibonacciPivotLevelLookupKey = {
   configHash: string;
 };
 
+export type FibonacciPivotLevelRangeQuery = {
+  instrumentUid: string;
+  chartTimeframe: FibonacciPivotChartTimeframe;
+  /** Inclusive lower bound on valid_from (ISO). */
+  from: string;
+  /** Exclusive upper bound on valid_from (ISO). */
+  to: string;
+};
+
 export type FibonacciPivotLevelsRepository = {
   upsert: (input: FibonacciPivotLevelUpsertInput) => Promise<FibonacciPivotLevelRow>;
   findByKey: (key: FibonacciPivotLevelLookupKey) => Promise<FibonacciPivotLevelRow | null>;
+  /** Bounded range scan for reconcile (valid_from in [from, to)). */
+  listInRange: (query: FibonacciPivotLevelRangeQuery) => Promise<FibonacciPivotLevelRow[]>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -346,6 +357,22 @@ export function createFibonacciPivotLevelsRepository(
       const first = rows[0];
       return first === undefined ? null : mapRow(first);
     },
+
+    async listInRange(query) {
+      const rows = await db.queryJson(
+        jsonAggSql(`
+          SELECT ${PIVOT_COLS}
+          FROM fibonacci_pivot_levels
+          WHERE instrument_uid = $1
+            AND chart_timeframe = $2
+            AND valid_from >= $3::timestamptz
+            AND valid_from < $4::timestamptz
+          ORDER BY valid_from ASC
+        `),
+        [query.instrumentUid, query.chartTimeframe, query.from, query.to],
+      );
+      return rows.map(mapRow);
+    },
   };
 }
 
@@ -409,6 +436,25 @@ export function createMemoryFibonacciPivotLevelsRepository(
 
     async findByKey(key) {
       return byKey.get(logicalKeyString(key)) ?? null;
+    },
+
+    async listInRange(query) {
+      const fromMs = Date.parse(query.from);
+      const toMs = Date.parse(query.to);
+      const rows: FibonacciPivotLevelRow[] = [];
+      for (const row of byKey.values()) {
+        if (row.instrumentUid !== query.instrumentUid) {
+          continue;
+        }
+        if (row.chartTimeframe !== query.chartTimeframe) {
+          continue;
+        }
+        const validFromMs = Date.parse(row.validFrom);
+        if (validFromMs >= fromMs && validFromMs < toMs) {
+          rows.push(row);
+        }
+      }
+      return rows.sort((a, b) => a.validFrom.localeCompare(b.validFrom));
     },
   };
 }

@@ -100,4 +100,38 @@ describe('fibonacci_pivot_levels repository (memory)', () => {
     expect(second.id).not.toBe(first.id);
     expect(second.configHash).toBe('cfg-hash-2');
   });
+
+  it('listInRange returns rows with valid_from in [from, to)', async () => {
+    const repo = createMemoryFibonacciPivotLevelsRepository();
+    await repo.upsert(
+      sampleInput({
+        validFrom: '2026-11-04T07:00:00.000Z',
+        validTo: '2026-11-05T07:00:00.000Z',
+        validPeriodId: '1d:2026-11-04',
+      }),
+    );
+    await repo.upsert(
+      sampleInput({
+        validFrom: '2026-11-05T07:00:00.000Z',
+        validTo: '2026-11-06T07:00:00.000Z',
+        validPeriodId: '1d:2026-11-05',
+      }),
+    );
+    await repo.upsert(
+      sampleInput({
+        validFrom: '2026-11-06T07:00:00.000Z',
+        validTo: '2026-11-07T07:00:00.000Z',
+        validPeriodId: '1d:2026-11-06',
+      }),
+    );
+
+    const rows = await repo.listInRange({
+      instrumentUid: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
+      chartTimeframe: '5m',
+      from: '2026-11-05T07:00:00.000Z',
+      to: '2026-11-06T07:00:00.000Z',
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.validPeriodId).toBe('1d:2026-11-05');
+  });
 });

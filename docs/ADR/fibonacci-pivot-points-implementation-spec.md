@@ -1626,10 +1626,10 @@ sourcePeriod.end <= T.start
 
 ### Phase 4 — Workers / Фаза 4 — workers
 
-- [ ] Add daily, weekly, correction and reconciliation jobs.
-- [ ] Add idempotency and locks using project patterns.
-- [ ] Add retry policy and metrics.
-- [ ] Verify recovery after missed schedule/provider outage.
+- [x] Add daily, weekly, correction and reconciliation jobs.
+- [x] Add idempotency and locks using project patterns.
+- [x] Add retry policy and metrics.
+- [x] Verify recovery after missed schedule/provider outage.
 
 ### Phase 5 — API / Фаза 5 — API
 
@@ -1677,8 +1677,8 @@ sourcePeriod.end <= T.start
 - [ ] Missing/incomplete/invalid periods are surfaced as gaps, not fabricated.
 - [ ] PostgreSQL uses exact decimal storage for prices and pivot values.
 - [ ] Backfill is chunked, bounded and idempotent.
-- [ ] Daily/weekly workers run only after source completion and recover from missed runs.
-- [ ] Source corrections can trigger bounded dependent recalculation.
+- [x] Daily/weekly workers run only after source completion and recover from missed runs.
+- [x] Source corrections can trigger bounded dependent recalculation.
 - [ ] REST API returns timeframe mapping and decimal-string levels.
 - [ ] TanStack Charts uses `link` for period-bounded level segments.
 - [ ] Pivot levels and candles share chart scales and viewport.
