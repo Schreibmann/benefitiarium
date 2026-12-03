@@ -83,11 +83,11 @@
 
 - Нет session/rolling/anchored VP scopes.
 - Нет loader `trading_sessions`.
-- Domain `Signal` lifecycle уже persistence-ориентирован (`new`/`accepted`/…); Benefit lifecycle + paper positions/evaluations + in-memory outbox есть в `@moex/strategy-engine` (Phase 6); Postgres signal/position repos ещё нет.
-- Workers `worker-strategy` / `worker-market-data` — scaffold only.
+- Domain `Signal` lifecycle уже persistence-ориентирован (`new`/`accepted`/…); Benefit lifecycle + paper positions/evaluations + in-memory outbox + Phase 7 replay/costs/Evals есть в `@moex/strategy-engine` (`src/replay`); `@moex/backtest` / `worker-backtest` ещё не оркестрируют Phase 7; Postgres signal/position/backtest-run repos ещё нет.
+- Workers `worker-strategy` / `worker-market-data` — Live host + stream hub; `worker-backtest` ещё не подключён к Phase 7 reports.
   **EN.**
 
 - No session/rolling/anchored VP scopes.
 - No `trading_sessions` loader.
-- Domain `Signal` lifecycle is persistence-oriented (`new`/`accepted`/…); Benefit lifecycle + paper positions/evaluations + in-memory outbox live in `@moex/strategy-engine` (Phase 6); Postgres signal/position repos still missing.
-- Workers `worker-strategy` / `worker-market-data` are scaffold only.
+- Domain `Signal` lifecycle is persistence-oriented (`new`/`accepted`/…); Benefit lifecycle + paper positions/evaluations + in-memory outbox + Phase 7 replay/costs/Evals live in `@moex/strategy-engine` (`src/replay`); `@moex/backtest` / `worker-backtest` do not orchestrate Phase 7 yet; Postgres signal/position/backtest-run repos still missing.
+- Workers `worker-strategy` / `worker-market-data` host Live + stream hub; `worker-backtest` is not yet wired to Phase 7 reports.
