@@ -33,6 +33,10 @@ describe('loadEnv', () => {
     expect(env.TELEGRAM_TOPIC_LOGS).toBe('');
     expect(env.TELEGRAM_TOPIC_ERRORS).toBe('');
     expect(env.NOTIFIER_POLL_MS).toBe(2000);
+    expect(env.MARKET_STREAM_WORKER_URL).toBe('');
+    expect(env.MARKET_STREAM_WORKER_PORT).toBe(8791);
+    expect(env.STRATEGY_WORKER_URL).toBe('');
+    expect(env.STRATEGY_WORKER_PORT).toBe(8792);
   });
 
   it('resolves TELEGRAM_CHAT_ID over legacy CHANNEL_ID', () => {

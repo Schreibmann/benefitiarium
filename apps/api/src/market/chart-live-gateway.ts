@@ -101,90 +101,94 @@ export function createChartLiveGateway(input: {
     });
 
   const handleCandle = (candle: CanonicalStreamCandle): void => {
-    const streamInterval = toStreamInterval(candle.interval);
-    if (streamInterval === null) {
-      return;
-    }
-    const providerKey = formatProviderSubscriptionKey({
-      instrumentUid: candle.instrumentUid,
-      interval: streamInterval,
-      candleSource: 'EXCHANGE',
-      waitingClose: candle.waitingClose,
-    });
-    const leases = input.hub.registry
-      .listActiveLeasesForProvider(providerKey)
-      .filter((lease) => lease.consumer.consumerType === 'CHART');
-    const eventType = marketCandleEventTypeForBarState(candle.barState);
-    const eventId = candle.eventHash;
-    if (seenEventIds.has(eventId)) {
-      return;
-    }
-    seenEventIds.add(eventId);
-    if (seenEventIds.size > 5_000) {
-      seenEventIds.clear();
-    }
-
-    for (const lease of leases) {
-      if (lease.status !== 'ACTIVE' && lease.status !== 'DEGRADED') {
-        continue;
-      }
-      const socket = sockets.get(lease.connectionId);
-      if (socket === undefined) {
-        continue;
-      }
-      sendJson(socket, {
-        type: eventType,
-        subscriptionId: lease.leaseId,
-        instrumentId: lease.key.instrumentUid,
-        interval: lease.key.interval,
-        eventId,
-        occurredAt: candle.timeStart,
-        receivedAt: candle.receivedAt,
-        payload: candle,
-      });
-    }
-  };
-
-  const handleSubscriptionAcks = (acks: StreamSubscriptionAck[]): void => {
-    for (const ack of acks) {
-      if (ack.interval === null) {
-        continue;
+    void (async () => {
+      const streamInterval = toStreamInterval(candle.interval);
+      if (streamInterval === null) {
+        return;
       }
       const providerKey = formatProviderSubscriptionKey({
-        instrumentUid: ack.instrumentUid,
-        interval: ack.interval,
+        instrumentUid: candle.instrumentUid,
+        interval: streamInterval,
         candleSource: 'EXCHANGE',
-        waitingClose: ack.waitingClose ?? false,
+        waitingClose: candle.waitingClose,
       });
-      if (ack.status === 'SUCCESS') {
-        input.hub.registry.setProviderStatus(providerKey, 'ACTIVE', ack.subscriptionId);
-      } else {
-        input.hub.registry.setProviderStatus(providerKey, 'REJECTED', ack.subscriptionId);
+      const leases = (await input.hub.registry.listActiveLeasesForProvider(providerKey)).filter(
+        (lease) => lease.consumer.consumerType === 'CHART',
+      );
+      const eventType = marketCandleEventTypeForBarState(candle.barState);
+      const eventId = candle.eventHash;
+      if (seenEventIds.has(eventId)) {
+        return;
       }
-      for (const lease of input.hub.registry.listActiveLeasesForProvider(providerKey)) {
-        if (lease.consumer.consumerType !== 'CHART') {
+      seenEventIds.add(eventId);
+      if (seenEventIds.size > 5_000) {
+        seenEventIds.clear();
+      }
+
+      for (const lease of leases) {
+        if (lease.status !== 'ACTIVE' && lease.status !== 'DEGRADED') {
           continue;
         }
         const socket = sockets.get(lease.connectionId);
         if (socket === undefined) {
           continue;
         }
-        const refreshed = input.hub.registry.getLease(lease.leaseId);
-        if (refreshed === null) {
-          continue;
-        }
         sendJson(socket, {
-          type: 'market.subscription.state',
-          requestId: refreshed.requestId,
-          subscriptionId: refreshed.leaseId,
-          instrumentId: refreshed.key.instrumentUid,
-          interval: refreshed.key.interval,
-          status: refreshed.status,
-          reason: refreshed.status === 'REJECTED' ? 'PROVIDER_REJECTED' : undefined,
-          updatedAt: refreshed.updatedAt,
+          type: eventType,
+          subscriptionId: lease.leaseId,
+          instrumentId: lease.key.instrumentUid,
+          interval: lease.key.interval,
+          eventId,
+          occurredAt: candle.timeStart,
+          receivedAt: candle.receivedAt,
+          payload: candle,
         });
       }
-    }
+    })();
+  };
+
+  const handleSubscriptionAcks = (acks: StreamSubscriptionAck[]): void => {
+    void (async () => {
+      for (const ack of acks) {
+        if (ack.interval === null) {
+          continue;
+        }
+        const providerKey = formatProviderSubscriptionKey({
+          instrumentUid: ack.instrumentUid,
+          interval: ack.interval,
+          candleSource: 'EXCHANGE',
+          waitingClose: ack.waitingClose ?? false,
+        });
+        if (ack.status === 'SUCCESS') {
+          await input.hub.registry.setProviderStatus(providerKey, 'ACTIVE', ack.subscriptionId);
+        } else {
+          await input.hub.registry.setProviderStatus(providerKey, 'REJECTED', ack.subscriptionId);
+        }
+        for (const lease of await input.hub.registry.listActiveLeasesForProvider(providerKey)) {
+          if (lease.consumer.consumerType !== 'CHART') {
+            continue;
+          }
+          const socket = sockets.get(lease.connectionId);
+          if (socket === undefined) {
+            continue;
+          }
+          const refreshed = await input.hub.registry.getLease(lease.leaseId);
+          if (refreshed === null) {
+            continue;
+          }
+          sendJson(socket, {
+            type: 'market.subscription.state',
+            requestId: refreshed.requestId,
+            subscriptionId: refreshed.leaseId,
+            instrumentId: refreshed.key.instrumentUid,
+            interval: refreshed.key.interval,
+            status: refreshed.status,
+            reason: refreshed.status === 'REJECTED' ? 'PROVIDER_REJECTED' : undefined,
+            updatedAt: refreshed.updatedAt,
+          });
+        }
+      }
+    })();
   };
 
   const unsubscribeCandle = input.hub.subscribeCandles(handleCandle);
@@ -215,7 +219,7 @@ export function createChartLiveGateway(input: {
       requestId: message.requestId,
     });
 
-    const result = input.hub.acquire({
+    const result = await input.hub.acquire({
       connectionId: socket.connectionId,
       requestId: message.requestId,
       consumer: {
@@ -263,7 +267,7 @@ export function createChartLiveGateway(input: {
     try {
       await input.hub.syncDesired();
     } catch (error: unknown) {
-      input.hub.registry.setLeaseStatus(
+      await input.hub.registry.setLeaseStatus(
         result.lease.leaseId,
         'REJECTED',
         error instanceof Error ? error.message : 'INTERNAL_ERROR',
@@ -279,17 +283,20 @@ export function createChartLiveGateway(input: {
         message: error instanceof Error ? error.message : 'subscribe failed',
         updatedAt: new Date().toISOString(),
       });
-      input.hub.release(result.lease.leaseId);
+      await input.hub.release(result.lease.leaseId);
       await input.hub.syncDesired();
     }
   }
 
-  function handleUnsubscribe(socket: InternalWebSocket, message: ClientUnsubscribe): void {
+  async function handleUnsubscribe(
+    socket: InternalWebSocket,
+    message: ClientUnsubscribe,
+  ): Promise<void> {
     streamLog.clientEvent('chart realtime unsubscribe', {
       subscriptionId: message.subscriptionId,
       requestId: message.requestId,
     });
-    const lease = input.hub.registry.getLease(message.subscriptionId);
+    const lease = await input.hub.registry.getLease(message.subscriptionId);
     if (lease !== null && lease.connectionId !== socket.connectionId) {
       sendJson(socket, {
         type: 'market.subscription.state',
@@ -304,7 +311,7 @@ export function createChartLiveGateway(input: {
       return;
     }
 
-    const released = input.hub.release(message.subscriptionId);
+    const released = await input.hub.release(message.subscriptionId);
     sendJson(socket, {
       type: 'market.subscription.state',
       requestId: message.requestId,
@@ -351,7 +358,7 @@ export function createChartLiveGateway(input: {
           }
           const unsubscribe = parseUnsubscribe(parsed);
           if (unsubscribe !== null) {
-            handleUnsubscribe(socket, unsubscribe);
+            void handleUnsubscribe(socket, unsubscribe);
             return;
           }
           sendJson(socket, {
@@ -362,10 +369,12 @@ export function createChartLiveGateway(input: {
         },
         onClose(socket) {
           sockets.delete(socket.connectionId);
-          const released = input.hub.releaseAllForConnection(socket.connectionId);
-          if (released.some((item) => item.shouldUnsubscribeProvider)) {
-            void input.hub.syncDesired();
-          }
+          void (async () => {
+            const released = await input.hub.releaseAllForConnection(socket.connectionId);
+            if (released.some((item) => item.shouldUnsubscribeProvider)) {
+              void input.hub.syncDesired();
+            }
+          })();
         },
       });
     },
