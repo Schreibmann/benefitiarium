@@ -23,6 +23,7 @@ export const MIGRATION_FILES = [
   '004_live_runtime.sql',
   '005_market_signals_notifications.sql',
   '006_notifications_forum_topics.sql',
+  '007_candles_stream_lifecycle.sql',
 ] as const;
 
 export type { MemoryAuditLogStore } from './audit/memory.js';
@@ -60,6 +61,22 @@ export { createOutboxRepository } from './outbox/repository.js';
 export type { NewOutboxEvent, OutboxEvent } from './outbox/types.js';
 export type { BrokerAccountRepository } from './repos/broker-accounts.js';
 export { createBrokerAccountRepository } from './repos/broker-accounts.js';
+export type {
+  CandleBarState,
+  CandleDeliveryMode,
+  CandleLookupKey,
+  CandleProvider,
+  CandleRepository,
+  CandleRow,
+  CandleSourceLabel,
+  CandleUpsertInput,
+} from './repos/candles.js';
+export {
+  computeCandleTimeEnd,
+  createCandleRepository,
+  createMemoryCandleRepository,
+  isClosedBarState,
+} from './repos/candles.js';
 export type { FavoriteRow, FavoritesRepository } from './repos/favorites.js';
 export {
   createFavoritesRepository,

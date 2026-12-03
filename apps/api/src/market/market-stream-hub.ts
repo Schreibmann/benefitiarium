@@ -1,8 +1,17 @@
 import {
+  type CandleScheduleFinalizer,
   type CanonicalStreamCandle,
   type ChartLease,
   type ConsumerRef,
+  createCandleScheduleFinalizer,
+  createFeedHealthMonitor,
+  createGapBackfillRunner,
+  type FeedHealthMonitor,
+  type FeedHealthPolicy,
+  type FeedHealthSnapshot,
   formatProviderSubscriptionKey,
+  type GapBackfillFetch,
+  type GapBackfillRunner,
   isStreamCandleInterval,
   type ProviderSubscriptionKey,
   StreamConnectionManager,
@@ -45,6 +54,8 @@ export type MarketStreamHub = {
   syncDesired: () => Promise<void>;
   providerRefCount: (providerKey: string) => number;
   listLeasesByConsumerType: (consumerType: ConsumerRef['consumerType']) => ChartLease[];
+  getFeedHealth: () => FeedHealthSnapshot;
+  isFeedActionable: () => boolean;
   shutdown: () => Promise<void>;
 };
 
@@ -52,6 +63,15 @@ export type CreateMarketStreamHubInput = {
   client: StreamConnectionManagerOptions['client'];
   streamLog?: LiveCandleStreamLog;
   registry?: SubscriptionRegistry;
+  /** RT-05 schedule finalizer; created by default when omitted. */
+  finalizer?: CandleScheduleFinalizer;
+  finalizerTickMs?: number;
+  /** RT-06 reconnect GetCandles overlap backfill; disabled when omitted. */
+  gapBackfillFetch?: GapBackfillFetch;
+  gapBackfillRunner?: GapBackfillRunner;
+  /** RT-07 feed health; created by default when omitted. */
+  feedHealth?: FeedHealthMonitor;
+  feedHealthPolicy?: FeedHealthPolicy;
 };
 
 /**
@@ -61,6 +81,8 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
   const registry = input.registry ?? new SubscriptionRegistry();
   const candleHandlers = new Set<CandleHandler>();
   const ackHandlers = new Set<AckHandler>();
+  const finalizer = input.finalizer ?? createCandleScheduleFinalizer();
+  const finalizerTickMs = input.finalizerTickMs ?? 500;
   const streamLog =
     input.streamLog ??
     createLiveCandleStreamLog({
@@ -73,24 +95,42 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       },
     });
 
+  const gapBackfill: GapBackfillRunner | null =
+    input.gapBackfillRunner ??
+    (input.gapBackfillFetch !== undefined
+      ? createGapBackfillRunner({
+          fetchCandles: input.gapBackfillFetch,
+          getDesired: () => registry.desiredProviderKeys(),
+        })
+      : null);
+
+  const feedHealth = input.feedHealth ?? createFeedHealthMonitor(input.feedHealthPolicy ?? {});
+
+  const emitCandle = (candle: CanonicalStreamCandle): void => {
+    gapBackfill?.noteCandle(candle);
+    feedHealth.noteCandle(candle);
+    feedHealth.onLastMessageAt(candle.receivedAt);
+    if (isStreamCandleInterval(candle.interval)) {
+      const providerKey = formatProviderSubscriptionKey({
+        instrumentUid: candle.instrumentUid,
+        interval: candle.interval,
+        candleSource: 'EXCHANGE',
+        waitingClose: candle.waitingClose,
+      });
+      streamLog.candle(candle, {
+        leaseCount: registry.listActiveLeasesForProvider(providerKey).length,
+      });
+    }
+    for (const handler of candleHandlers) {
+      handler(candle);
+    }
+  };
+
   const streamManager = new StreamConnectionManager({
     client: input.client,
     handlers: {
       onCandle: (candle) => {
-        if (isStreamCandleInterval(candle.interval)) {
-          const providerKey = formatProviderSubscriptionKey({
-            instrumentUid: candle.instrumentUid,
-            interval: candle.interval,
-            candleSource: 'EXCHANGE',
-            waitingClose: candle.waitingClose,
-          });
-          streamLog.candle(candle, {
-            leaseCount: registry.listActiveLeasesForProvider(providerKey).length,
-          });
-        }
-        for (const handler of candleHandlers) {
-          handler(candle);
-        }
+        emitCandle(finalizer.observe(candle));
       },
       onSubscriptionAck: (acks) => {
         streamLog.subscriptionAcks(acks);
@@ -98,8 +138,34 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
           handler(acks);
         }
       },
+      onStateChange: (state) => {
+        feedHealth.onConnectionState(state);
+        feedHealth.onLastMessageAt(streamManager.getLastMessageAt());
+        if (gapBackfill === null) {
+          return;
+        }
+        gapBackfill.onConnectionState(state);
+        void gapBackfill.runIfNeeded().then((candles) => {
+          if (candles.length === 0) {
+            return;
+          }
+          streamLog.clientEvent('gap backfill emitted', { count: candles.length });
+          for (const candle of candles) {
+            emitCandle(finalizer.observe(candle));
+          }
+        });
+      },
     },
   });
+
+  const tickTimer = setInterval(() => {
+    for (const candle of finalizer.tick()) {
+      emitCandle(candle);
+    }
+  }, finalizerTickMs);
+  if (typeof tickTimer.unref === 'function') {
+    tickTimer.unref();
+  }
 
   const syncDesired = async (): Promise<void> => {
     const desired = registry.desiredProviderKeys();
@@ -141,7 +207,14 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
     listLeasesByConsumerType(consumerType) {
       return registry.listActiveLeasesByConsumerType(consumerType);
     },
+    getFeedHealth() {
+      return feedHealth.evaluate();
+    },
+    isFeedActionable() {
+      return feedHealth.isActionable();
+    },
     async shutdown() {
+      clearInterval(tickTimer);
       candleHandlers.clear();
       ackHandlers.clear();
       await streamManager.shutdown();
