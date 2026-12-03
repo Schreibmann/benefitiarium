@@ -9,6 +9,22 @@ export type BacktestParams = {
   initialCash: string;
 };
 
+/** Compact Phase 7 metrics from API (Sharpe reserved / null until computed). */
+export type BacktestMetricsSnapshot = {
+  totalReturn: string;
+  maxDrawdown: number;
+  sharpe: null;
+  trades: number;
+  winRate: number | null;
+  profitFactor: number | 'Infinity' | null;
+  netProfit: string;
+  feesPaid: string;
+  slippagePaid: string;
+  totalCosts: string;
+  smallSample: boolean;
+  reproducibleHash: string;
+};
+
 export type BacktestRunSummary = {
   id: string;
   strategyName: string;
@@ -20,6 +36,9 @@ export type BacktestRunSummary = {
   createdAtIso: string;
   progressPercent: number | null;
   metricsAvailable: boolean;
+  metrics?: BacktestMetricsSnapshot | null;
+  errorMessage?: string | null;
+  reportHash?: string | null;
 };
 
 export type BacktestFilters = {

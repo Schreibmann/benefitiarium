@@ -1,3 +1,4 @@
+import { createMemoryBacktestRunStore } from '@moex/backtest';
 import { applyLocalEnvFile, loadEnv } from '@moex/config';
 import { createLogger } from '@moex/observability';
 import { composeMarketDataDeps } from './compose-market-data.js';
@@ -20,6 +21,7 @@ async function main(): Promise<void> {
     : null;
 
   const market = await composeMarketDataDeps(env);
+  const backtestStore = createMemoryBacktestRunStore();
 
   const app = await createApp({
     env,
@@ -31,6 +33,7 @@ async function main(): Promise<void> {
     ...(market?.liveRuntime !== null && market?.liveRuntime !== undefined
       ? { liveRuntime: market.liveRuntime, favorites: market.favorites }
       : {}),
+    backtest: { store: backtestStore },
   });
   await app.listen({ port, host: '0.0.0.0' });
 
@@ -46,6 +49,7 @@ async function main(): Promise<void> {
     chartLiveEnabled: market?.chartLive !== null && market?.chartLive !== undefined,
     liveRuntimeEnabled: market?.liveRuntime !== null && market?.liveRuntime !== undefined,
     liveCandleStreamLog: env.LIVE_CANDLE_STREAM_LOG,
+    backtestEnabled: true,
   });
 }
 

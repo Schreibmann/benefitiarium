@@ -18,6 +18,10 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "biome check ./src",
-    "test": "vitest run --config ../../vitest.config.ts --passWithNoTests"
+    "test": "vitest run --config ../../vitest.config.ts"
+  },
+  "dependencies": {
+    "@moex/domain": "workspace:*",
+    "@moex/strategy-engine": "workspace:*"
   }
 }
