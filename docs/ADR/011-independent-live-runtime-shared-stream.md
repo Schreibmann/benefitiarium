@@ -15,20 +15,22 @@ Accepted (принято)
 **RU.**
 
 - **Live Mode ≠ chart realtime.** Live — durable backend-сессия (`LiveRuntime`); график — эфемерный display-consumer.
-- Один **`MarketStreamHub`** владеет `StreamConnectionManager` + `SubscriptionRegistry` в процессе API (MVP).
+- Один **`MarketStreamHub`** владеет `StreamConnectionManager` + `SubscriptionRegistry` (API in-process MVP или `worker-market-data` через `MARKET_STREAM_WORKER_URL`).
 - Потребители: `CHART` (gateway) и `STRATEGY` (LiveRuntime) делят ref-count провайдерских ключей.
-- Вселенная Live = T-Invest `GetFavorites` (не ручной CRUD); start/stop через `/api/v1/live/*` и UI на dashboard.
+- Вселенная Live = T-Invest `GetFavorites` (не ручной CRUD); start/stop через `/api/v1/live/*` и UI (прокси на `worker-strategy` при `STRATEGY_WORKER_URL`).
 - Сигналы: (A) live-алерты APPROACH/CROSS/`LEVEL_CONSOLIDATION` по незакрытой свече vs fib+VP уровни; (B) closed-bar TSE confirm → `live_signals`. При настроенных Telegram env — durable `market_signals`+`notifications` (topic alerts); outbox `signal.telegram` = audit (`delivery: notifications_queue`). Ops/errors → topics logs/errors.
-- Отложено: перенос hub → `worker-market-data`, Live → `worker-strategy`, autostart после деплоя, durable store setups/alerts.
+- Hub hostable в `worker-market-data`; Live hostable в `worker-strategy`; пустые URL оставляют API in-process MVP.
+- Отложено: async control plane вместо sync child-process hub IPC, autostart после деплоя, durable store setups/alerts, дедуп shared Live modules.
 
 **EN.**
 
 - **Live Mode ≠ chart realtime.** Live is a durable backend session (`LiveRuntime`); the chart is an ephemeral display consumer.
-- One **`MarketStreamHub`** owns `StreamConnectionManager` + `SubscriptionRegistry` in the API process (MVP).
+- One **`MarketStreamHub`** owns `StreamConnectionManager` + `SubscriptionRegistry` (API in-process MVP, or `worker-market-data` via `MARKET_STREAM_WORKER_URL`).
 - Consumers: `CHART` (gateway) and `STRATEGY` (LiveRuntime) share provider-key ref-counts.
-- Live universe = T-Invest `GetFavorites` (not manual CRUD); start/stop via `/api/v1/live/*` and dashboard UI.
+- Live universe = T-Invest `GetFavorites` (not manual CRUD); start/stop via `/api/v1/live/*` and dashboard UI (proxied to `worker-strategy` when `STRATEGY_WORKER_URL` is set).
 - Signals: (A) live APPROACH/CROSS/`LEVEL_CONSOLIDATION` alerts on the unclosed candle vs fib+VP levels; (B) closed-bar TSE confirm → `live_signals`. With Telegram env set — durable `market_signals`+`notifications` (alerts topic); outbox `signal.telegram` is audit-only (`delivery: notifications_queue`). Ops/errors → logs/errors topics.
-- Deferred: move hub → `worker-market-data`, Live → `worker-strategy`, post-deploy autostart, durable setup/alert store.
+- Hub hostable in `worker-market-data`; Live hostable in `worker-strategy`; empty URLs keep API in-process MVP.
+- Deferred: async control plane instead of sync child-process hub IPC, post-deploy autostart, durable setup/alert store, dedupe shared Live modules.
 
 ## Consequences / Последствия
 

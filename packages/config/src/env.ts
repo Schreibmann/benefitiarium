@@ -67,6 +67,14 @@ export const envSchema = z.object({
   /** Listen port for worker-market-data internal hub HTTP (default 8791). */
   MARKET_STREAM_WORKER_PORT: z.coerce.number().int().positive().default(8791),
   /**
+   * When set (e.g. http://127.0.0.1:8792), API proxies LiveRuntime control to worker-strategy
+   * via internal HTTP instead of in-process LiveRuntime.
+   * Empty keeps the API MVP in-process LiveRuntime (tests / single-process dev).
+   */
+  STRATEGY_WORKER_URL: z.string().default(''),
+  /** Listen port for worker-strategy internal Live HTTP (default 8792). */
+  STRATEGY_WORKER_PORT: z.coerce.number().int().positive().default(8792),
+  /**
    * Single-operator Admin API bearer token (BL-088).
    * Empty disables admin routes (anonymous access remains impossible).
    */

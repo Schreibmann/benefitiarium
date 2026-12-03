@@ -37,6 +37,7 @@ import { createBrokerFavoritesRepository } from './live/broker-favorites.js';
 import { createLevelAlertEngine } from './live/level-alert-engine.js';
 import { createLiveMarketAnalyzer } from './live/live-market-analyzer.js';
 import { createLiveRuntime, type LiveRuntime } from './live/live-runtime.js';
+import { createRemoteLiveRuntime } from './live/remote-live-runtime.js';
 import {
   createQueueTelegramNotifier,
   createStubTelegramNotifier,
@@ -225,8 +226,9 @@ export type ComposedMarketData = {
  * Prefers TINVEST_READ_ONLY_TOKEN; falls back to sandbox token for sandbox env.
  *
  * When MARKET_STREAM_WORKER_URL is set, MarketStreamHub is hosted in worker-market-data
- * (leases + candles over internal HTTP/SSE). Live runtime stays in the API for this slice.
- * Empty URL keeps the in-process hub (tests / single-process dev).
+ * (leases + candles over internal HTTP/SSE). Empty URL keeps the in-process hub.
+ * When STRATEGY_WORKER_URL is set, LiveRuntime is hosted in worker-strategy (control over
+ * internal HTTP). Empty URL keeps the in-process LiveRuntime (tests / single-process dev).
  */
 export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarketData | null> {
   const readOnly = resolveTinvestToken(env, 'read_only');
@@ -356,41 +358,62 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
 
     streamHub = hub;
     chartLive = createChartLiveGateway({ hub, streamLog });
-    const levelAlerts = createLevelAlertEngine();
-    const analyzer = createLiveMarketAnalyzer({
-      marketData,
-      levelAlerts,
-    });
-    const telegramWiring = createLiveTelegramWiring({
-      env,
-      marketSignals: livePersistence.marketSignals,
-      outbox: livePersistence.outbox,
-      logger: liveLogger,
-    });
-    liveRuntime = createLiveRuntime({
-      hub,
-      favorites,
-      runtimeState: livePersistence.runtimeState,
-      signals: livePersistence.signals,
-      telegram: telegramWiring.telegram,
-      topics: telegramWiring.topics,
-      streamLog,
-      evaluateClosedBar: analyzer.evaluateClosedBar,
-      evaluateLiveAlerts: analyzer.evaluateLiveAlerts,
-      analysisIntervals: ['5m'],
-    });
-    // API boot never auto-starts Live Mode — only UI / POST /api/v1/live/start.
-    await livePersistence.runtimeState.setDesiredStatus('STOPPED');
-    liveLogger.info('Live Mode ready (stopped until UI start)', {
-      telegramTopicsConfigured:
-        resolveTelegramChatId(env) !== null &&
-        parseTelegramTopicId(env.TELEGRAM_TOPIC_LOGS) !== null,
+    streamLog.clientEvent('chart live gateway ready', {
       streamHost: workerUrl.length > 0 ? 'worker-market-data' : 'api-in-process',
     });
-    streamLog.clientEvent('live candle stream logging enabled', {
-      chartLive: true,
-      liveRuntime: true,
-    });
+
+    try {
+      const strategyUrl = env.STRATEGY_WORKER_URL.trim();
+      if (strategyUrl.length > 0) {
+        liveRuntime = await createRemoteLiveRuntime({ baseUrl: strategyUrl });
+        liveLogger.info('LiveRuntime via worker-strategy', {
+          strategyUrl,
+          streamHost: workerUrl.length > 0 ? 'worker-market-data' : 'api-in-process',
+        });
+      } else {
+        const levelAlerts = createLevelAlertEngine();
+        const analyzer = createLiveMarketAnalyzer({
+          marketData,
+          levelAlerts,
+        });
+        const telegramWiring = createLiveTelegramWiring({
+          env,
+          marketSignals: livePersistence.marketSignals,
+          outbox: livePersistence.outbox,
+          logger: liveLogger,
+        });
+        liveRuntime = createLiveRuntime({
+          hub,
+          favorites,
+          runtimeState: livePersistence.runtimeState,
+          signals: livePersistence.signals,
+          telegram: telegramWiring.telegram,
+          topics: telegramWiring.topics,
+          streamLog,
+          evaluateClosedBar: analyzer.evaluateClosedBar,
+          evaluateLiveAlerts: analyzer.evaluateLiveAlerts,
+          analysisIntervals: ['5m'],
+        });
+        // API boot never auto-starts Live Mode — only UI / POST /api/v1/live/start.
+        await livePersistence.runtimeState.setDesiredStatus('STOPPED');
+        liveLogger.info('Live Mode ready in-process (stopped until UI start)', {
+          telegramTopicsConfigured:
+            resolveTelegramChatId(env) !== null &&
+            parseTelegramTopicId(env.TELEGRAM_TOPIC_LOGS) !== null,
+          streamHost: workerUrl.length > 0 ? 'worker-market-data' : 'api-in-process',
+        });
+      }
+      streamLog.clientEvent('live candle stream logging enabled', {
+        chartLive: true,
+        liveRuntime: true,
+        liveHost: strategyUrl.length > 0 ? 'worker-strategy' : 'api-in-process',
+      });
+    } catch (liveError: unknown) {
+      liveRuntime = null;
+      liveLogger.warn('LiveRuntime init failed (chart stream kept)', {
+        error: liveError instanceof Error ? liveError.message : 'unknown',
+      });
+    }
   } catch (error: unknown) {
     chartLive = null;
     streamHub = null;
