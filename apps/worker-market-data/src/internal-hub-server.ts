@@ -3,12 +3,13 @@ import {
   type ChartLease,
   type ConsumerRef,
   type ConsumerType,
+  type HubSseEvent,
+  INTERNAL_HUB_PREFIX,
   isStreamCandleInterval,
   type LeaseStatus,
   type MarketStreamHub,
   type ProviderSubscriptionKey,
 } from '@moex/broker-tinvest';
-import { type HubSseEvent, INTERNAL_HUB_PREFIX } from './internal-hub-protocol.js';
 
 export type InternalHubServer = {
   server: Server;

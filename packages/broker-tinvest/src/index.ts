@@ -102,6 +102,12 @@ export {
   planGapBackfillWindows,
 } from './stream/gap-backfill.js';
 export type {
+  HubSseAckEvent,
+  HubSseCandleEvent,
+  HubSseEvent,
+} from './stream/internal-hub-protocol.js';
+export { INTERNAL_HUB_PREFIX } from './stream/internal-hub-protocol.js';
+export type {
   CanonicalStreamCandle,
   RealtimeBarState,
   StreamCandleSource,

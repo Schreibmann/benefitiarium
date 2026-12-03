@@ -25,6 +25,7 @@ import { createLogger } from '@moex/observability';
 import {
   type CandleRepository,
   createCandleRepository,
+  createCandleStreamMaterializer,
   createFibonacciPivotLevelsRepository,
   createFuturesCatalogCacheRepository,
   createInstrumentRepository,
@@ -51,7 +52,6 @@ import {
   type TelegramTopicPublisher,
 } from '@moex/persistence';
 import { createRemoteLiveRuntime } from './live/remote-live-runtime.js';
-import { createCandleStreamMaterializer } from './market/candle-stream-materializer.js';
 import { type ChartLiveGateway, createChartLiveGateway } from './market/chart-live-gateway.js';
 import { createMarketStreamHub, type MarketStreamHub } from './market/market-stream-hub.js';
 

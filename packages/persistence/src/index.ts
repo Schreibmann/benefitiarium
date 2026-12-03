@@ -40,6 +40,13 @@ export type {
   AuditResult,
   NewAuditEntry,
 } from './audit/types.js';
+export type {
+  CandleStreamMaterializer,
+  CandleStreamPersistInput,
+  CreateCandleStreamMaterializerInput,
+  InstrumentIdResolver,
+} from './candle-stream-materializer.js';
+export { createCandleStreamMaterializer } from './candle-stream-materializer.js';
 export type { DbClient, DbExecutor, SqlValue } from './db/client.js';
 export type { PsqlClientOptions } from './db/psql-client.js';
 export { createPsqlDbClient, runAtomicSqlScript, runPsqlRaw } from './db/psql-client.js';

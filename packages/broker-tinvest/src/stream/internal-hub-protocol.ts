@@ -1,5 +1,5 @@
 /**
- * Internal HTTP/SSE contract between API gateway and worker-market-data stream host.
+ * Internal HTTP/SSE contract between API/Live clients and worker-market-data stream host.
  * Not a public API — localhost / private network only.
  */
 

@@ -1,25 +1,51 @@
-import type { CanonicalStreamCandle } from '@moex/broker-tinvest';
+import type { CandleInterval } from '@moex/domain';
 import {
+  type CandleBarState,
+  type CandleDeliveryMode,
   type CandleRepository,
   type CandleRow,
+  type CandleSourceLabel,
   computeCandleTimeEnd,
   isClosedBarState,
-} from '@moex/persistence';
+} from './repos/candles.js';
+
+/**
+ * Stream candle fields required for persistence (structurally satisfied by
+ * `@moex/broker-tinvest` `CanonicalStreamCandle`).
+ */
+export type CandleStreamPersistInput = {
+  instrumentUid: string;
+  interval: CandleInterval;
+  timeStart: string;
+  open: string;
+  high: string;
+  low: string;
+  close: string;
+  volumeLots: string;
+  deliveryMode: CandleDeliveryMode;
+  barState: CandleBarState;
+  candleSource: CandleSourceLabel;
+  lastTradeTs: string | null;
+  receivedAt: string;
+  revision: number;
+  eventHash: string;
+  historicalProviderIsComplete: boolean | null;
+};
 
 export type InstrumentIdResolver = {
   resolveInstrumentId: (providerInstrumentUid: string) => Promise<string | null>;
 };
 
 export type CandleStreamMaterializer = {
-  persist: (candle: CanonicalStreamCandle) => Promise<CandleRow | null>;
+  persist: (candle: CandleStreamPersistInput) => Promise<CandleRow | null>;
 };
 
 export type CreateCandleStreamMaterializerInput = {
   candles: CandleRepository;
   instruments: InstrumentIdResolver;
   provider?: 't-invest';
-  onSkip?: (reason: 'INSTRUMENT_NOT_FOUND', candle: CanonicalStreamCandle) => void;
-  onError?: (error: unknown, candle: CanonicalStreamCandle) => void;
+  onSkip?: (reason: 'INSTRUMENT_NOT_FOUND', candle: CandleStreamPersistInput) => void;
+  onError?: (error: unknown, candle: CandleStreamPersistInput) => void;
 };
 
 /**
