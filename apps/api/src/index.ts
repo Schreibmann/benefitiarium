@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   const app = await createApp({
     env,
     ...(sandboxAdmin !== null ? { sandboxAdmin: sandboxAdmin.deps } : {}),
-    ...(market !== null ? { marketData: market.chartDeps } : {}),
+    ...(market !== null ? { marketData: market.chartDeps, topics: market.topics } : {}),
     ...(market?.chartLive !== null && market?.chartLive !== undefined
       ? { chartLive: market.chartLive }
       : {}),

@@ -5,6 +5,7 @@ describe('job-types', () => {
   it('maps daily/weekly jobs to chart timeframes', () => {
     expect(chartTimeframeForJob('FIBONACCI_PIVOT_DAILY_UPDATE')).toBe('5m');
     expect(chartTimeframeForJob('FIBONACCI_PIVOT_WEEKLY_UPDATE')).toBe('1h');
+    expect(chartTimeframeForJob('FIBONACCI_PIVOT_BACKFILL')).toBeNull();
     expect(chartTimeframeForJob('FIBONACCI_PIVOT_RECONCILE')).toBeNull();
   });
 

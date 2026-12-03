@@ -8,6 +8,8 @@ export type FibPivotMetricsSnapshot = {
   periodsMissingExpected: number;
   retries: number;
   lockSkipped: number;
+  backfillBatches: number;
+  backfillDurationMs: number;
 };
 
 export type FibPivotMetrics = {
@@ -27,6 +29,8 @@ export function createFibPivotMetrics(): FibPivotMetrics {
     periodsMissingExpected: 0,
     retries: 0,
     lockSkipped: 0,
+    backfillBatches: 0,
+    backfillDurationMs: 0,
   };
 
   return {
@@ -43,6 +47,8 @@ export function createFibPivotMetrics(): FibPivotMetrics {
       state.periodsMissingExpected = 0;
       state.retries = 0;
       state.lockSkipped = 0;
+      state.backfillBatches = 0;
+      state.backfillDurationMs = 0;
     },
     inc(field, by = 1) {
       state[field] += by;

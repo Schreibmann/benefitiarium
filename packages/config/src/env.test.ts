@@ -43,6 +43,10 @@ describe('loadEnv', () => {
     expect(env.FIB_PIVOT_DAILY_LOOKBACK_DAYS).toBe(5);
     expect(env.FIB_PIVOT_WEEKLY_LOOKBACK_DAYS).toBe(28);
     expect(env.FIB_PIVOT_RECONCILE_LOOKBACK_DAYS).toBe(14);
+    expect(env.FIB_PIVOT_BACKFILL_ENABLED).toBe(false);
+    expect(env.FIB_PIVOT_BACKFILL_LOOKBACK_DAYS).toBe(90);
+    expect(env.FIB_PIVOT_BACKFILL_CHUNK_DAYS).toBe(14);
+    expect(env.FIB_PIVOT_BACKFILL_POLL_MS).toBe(86_400_000);
     expect(env.FIB_PIVOT_INSTRUMENT_UIDS).toBe('');
     expect(env.FIB_PIVOT_MAX_RETRIES).toBe(3);
     expect(env.FIB_PIVOT_RETRY_BASE_MS).toBe(500);

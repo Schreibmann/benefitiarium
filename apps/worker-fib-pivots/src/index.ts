@@ -7,7 +7,12 @@ import {
 import { applyLocalEnvFile, loadEnv, requireTinvestToken } from '@moex/config';
 import { createBrokerFavoritesRepository } from '@moex/live';
 import { createLogger } from '@moex/observability';
-import { createFibonacciPivotLevelsRepository, createPsqlDbClient } from '@moex/persistence';
+import {
+  createFibonacciPivotLevelsRepository,
+  createMarketSignalsRepository,
+  createPsqlDbClient,
+} from '@moex/persistence';
+import { createFibPivotErrorTopics, publishFibPivotJobFailure } from './error-topics.js';
 import { resolveInstrumentUniverse } from './instrument-universe.js';
 import { createJobLock } from './job-lock.js';
 import { createFibPivotMetrics } from './metrics.js';
@@ -41,6 +46,12 @@ async function main(): Promise<void> {
 
   const db = createPsqlDbClient();
   const pivotLevels = createFibonacciPivotLevelsRepository(db);
+  const marketSignals = createMarketSignalsRepository(db);
+  const topics = createFibPivotErrorTopics({
+    env,
+    marketSignals,
+    logger,
+  });
   const metrics = createFibPivotMetrics();
   const lock = createJobLock();
 
@@ -80,6 +91,10 @@ async function main(): Promise<void> {
       dailyLookbackDays: config.dailyLookbackDays,
       weeklyLookbackDays: config.weeklyLookbackDays,
       reconcileLookbackDays: config.reconcileLookbackDays,
+      backfillEnabled: config.backfillEnabled,
+      backfillLookbackDays: config.backfillLookbackDays,
+      backfillChunkDays: config.backfillChunkDays,
+      backfillPollMs: config.backfillPollMs,
     },
     onJobComplete: (summary) => {
       const snap = metrics.snapshot();
@@ -91,17 +106,23 @@ async function main(): Promise<void> {
         missingExpected: summary.missingExpected,
         failed: summary.failed,
         lockSkipped: summary.lockSkipped,
+        batches: summary.batches,
+        durationMs: summary.durationMs,
         metricsJobsStarted: snap.jobsStarted,
         metricsJobsSucceeded: snap.jobsSucceeded,
         metricsJobsFailed: snap.jobsFailed,
         metricsRetries: snap.retries,
+        metricsBackfillBatches: snap.backfillBatches,
+        metricsBackfillDurationMs: snap.backfillDurationMs,
       });
+      void publishFibPivotJobFailure({ topics, jobType: summary.jobType, summary });
     },
     onJobError: (jobType, error) => {
       logger.error('fib pivot job crashed', {
         jobType,
         message: error instanceof Error ? error.message : String(error),
       });
+      void publishFibPivotJobFailure({ topics, jobType, error });
     },
   });
 
@@ -112,6 +133,9 @@ async function main(): Promise<void> {
     dailyPollMs: config.dailyPollMs,
     weeklyPollMs: config.weeklyPollMs,
     reconcilePollMs: config.reconcilePollMs,
+    backfillEnabled: config.backfillEnabled,
+    backfillLookbackDays: config.backfillLookbackDays,
+    backfillChunkDays: config.backfillChunkDays,
   });
 
   let shuttingDown = false;

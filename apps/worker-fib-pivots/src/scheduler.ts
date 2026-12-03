@@ -1,6 +1,7 @@
 import type { FibonacciPivotJobType } from './job-types.js';
 import type { JobRunSummary, RunJobsDeps } from './run-jobs.js';
 import {
+  runBackfillJob,
   runDailyUpdateJob,
   runRecalculateJob,
   runReconcileJob,
@@ -14,6 +15,10 @@ export type FibPivotSchedulerConfig = {
   dailyLookbackDays: number;
   weeklyLookbackDays: number;
   reconcileLookbackDays: number;
+  backfillEnabled: boolean;
+  backfillLookbackDays: number;
+  backfillChunkDays: number;
+  backfillPollMs: number;
 };
 
 export type FibPivotScheduler = {
@@ -61,6 +66,12 @@ export function createFibPivotScheduler(input: {
   }
 
   async function runOnce(jobType: FibonacciPivotJobType): Promise<JobRunSummary> {
+    if (jobType === 'FIBONACCI_PIVOT_BACKFILL') {
+      return runBackfillJob(input.deps, {
+        lookbackDays: input.config.backfillLookbackDays,
+        chunkDays: input.config.backfillChunkDays,
+      });
+    }
     if (jobType === 'FIBONACCI_PIVOT_DAILY_UPDATE') {
       return runDailyUpdateJob(input.deps, input.config.dailyLookbackDays);
     }
@@ -101,6 +112,9 @@ export function createFibPivotScheduler(input: {
       ];
       // Kick recalculate on the same cadence as reconcile (correction recovery path).
       loops.push(loop('FIBONACCI_PIVOT_RECALCULATE', input.config.reconcilePollMs));
+      if (input.config.backfillEnabled) {
+        loops.push(loop('FIBONACCI_PIVOT_BACKFILL', input.config.backfillPollMs));
+      }
     },
     async stop() {
       if (!running) {

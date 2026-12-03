@@ -19,7 +19,6 @@ import {
   createQueueTelegramNotifier,
   createRemoteMarketStreamHub,
   createStubTelegramNotifier,
-  createTelegramTopicPublisher,
   type LiveRuntime,
   type TelegramNotifier,
 } from '@moex/live';
@@ -34,11 +33,13 @@ import {
   createMemoryOutboxStore,
   createOutboxRepository,
   createPsqlDbClient,
+  createTelegramTopicPublisher,
   type DbClient,
   type LiveRuntimeStateRepository,
   type LiveSignalsRepository,
   type MarketSignalsRepository,
   type OutboxRepository,
+  type TelegramTopicPublisher,
 } from '@moex/persistence';
 
 async function canReachPostgres(db: DbClient): Promise<boolean> {
@@ -117,7 +118,7 @@ function createLiveTelegramWiring(input: {
   };
 }): {
   telegram: TelegramNotifier;
-  topics: ReturnType<typeof createTelegramTopicPublisher>;
+  topics: TelegramTopicPublisher;
 } {
   const chatId = resolveTelegramChatId(input.env);
   const topicAlerts = parseTelegramTopicId(input.env.TELEGRAM_TOPIC_ALERTS);

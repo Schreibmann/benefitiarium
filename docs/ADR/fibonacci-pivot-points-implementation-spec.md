@@ -872,6 +872,10 @@ ON fibonacci_pivot_levels (
 | `FIBONACCI_PIVOT_RECALCULATE`   | Source candle correction/calendar correction | Recompute dependent target period(s)                        |
 | `FIBONACCI_PIVOT_RECONCILE`     | Periodic maintenance                         | Find missing/stale pivot records and safely repair them     |
 
+**EN.** Repo implementation (`apps/worker-fib-pivots`): `FIBONACCI_PIVOT_BACKFILL` is opt-in via `FIB_PIVOT_BACKFILL_ENABLED` (default off). Bounded by `FIB_PIVOT_BACKFILL_LOOKBACK_DAYS` (max 366) and chunked by `FIB_PIVOT_BACKFILL_CHUNK_DAYS`; walks oldest→newest for both `5m` and `1h`, idempotent upserts, locks/retries/metrics + ERRORS topic on hard failures. Prior reference period per chunk is loaded by `ensureFibonacciPivots`.
+
+**RU.** Реализация в репозитории (`apps/worker-fib-pivots`): `FIBONACCI_PIVOT_BACKFILL` включается через `FIB_PIVOT_BACKFILL_ENABLED` (по умолчанию выкл.). Ограничен `FIB_PIVOT_BACKFILL_LOOKBACK_DAYS` (max 366) и чанкуется `FIB_PIVOT_BACKFILL_CHUNK_DAYS`; обход oldest→newest для `5m` и `1h`, идемпотентные upsert, locks/retries/metrics + ERRORS topic при hard failures. Prior reference-период на чанк подгружает `ensureFibonacciPivots`.
+
 ### 7.2. Scheduling requirements / Требования к планированию
 
 **EN.**
@@ -1621,7 +1625,7 @@ sourcePeriod.end <= T.start
 
 - [x] Implement historical generator and previous-period mapping.
 - [x] Add migration/repository/upsert.
-- [ ] Implement bounded backfill with chunking.
+- [x] Implement bounded backfill with chunking.
 - [x] Test idempotency, correction handling and no-look-ahead.
 
 ### Phase 4 — Workers / Фаза 4 — workers
@@ -1676,7 +1680,7 @@ sourcePeriod.end <= T.start
 - [ ] No look-ahead bias exists in historical generation or backtests.
 - [ ] Missing/incomplete/invalid periods are surfaced as gaps, not fabricated.
 - [ ] PostgreSQL uses exact decimal storage for prices and pivot values.
-- [ ] Backfill is chunked, bounded and idempotent.
+- [x] Backfill is chunked, bounded and idempotent.
 - [x] Daily/weekly workers run only after source completion and recover from missed runs.
 - [x] Source corrections can trigger bounded dependent recalculation.
 - [ ] REST API returns timeframe mapping and decimal-string levels.

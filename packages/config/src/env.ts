@@ -119,6 +119,15 @@ export const envSchema = z.object({
   FIB_PIVOT_DAILY_LOOKBACK_DAYS: z.coerce.number().int().positive().default(5),
   FIB_PIVOT_WEEKLY_LOOKBACK_DAYS: z.coerce.number().int().positive().default(28),
   FIB_PIVOT_RECONCILE_LOOKBACK_DAYS: z.coerce.number().int().positive().default(14),
+  /**
+   * ADR Phase 3 bounded historical backfill (`FIBONACCI_PIVOT_BACKFILL`).
+   * Off by default (operator/onboarding); when enabled the worker schedules it.
+   * Lookback is capped to avoid unbounded scans; work is chunked by CHUNK_DAYS.
+   */
+  FIB_PIVOT_BACKFILL_ENABLED: booleanFromString.default(false),
+  FIB_PIVOT_BACKFILL_LOOKBACK_DAYS: z.coerce.number().int().positive().max(366).default(90),
+  FIB_PIVOT_BACKFILL_CHUNK_DAYS: z.coerce.number().int().positive().max(90).default(14),
+  FIB_PIVOT_BACKFILL_POLL_MS: z.coerce.number().int().positive().default(86_400_000),
   /** Optional CSV of instrument UIDs; empty → broker favorites universe. */
   FIB_PIVOT_INSTRUMENT_UIDS: z.string().default(''),
   FIB_PIVOT_MAX_RETRIES: z.coerce.number().int().nonnegative().default(3),

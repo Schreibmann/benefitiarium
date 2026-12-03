@@ -11,6 +11,7 @@ import {
 import { applyLocalEnvFile, loadEnv, requireTinvestToken } from '@moex/config';
 import { createLogger } from '@moex/observability';
 import { createMarketSignalsRepository, createPsqlDbClient } from '@moex/persistence';
+import { createSignalsErrorTopics, publishSignalsHardFailure } from './error-topics.js';
 import { parseSignalsWorkerConfig } from './parse-signals-config.js';
 import { createPivotLevelCache } from './pivot-level-cache.js';
 import { createPreviousPriceStore } from './previous-price-store.js';
@@ -44,6 +45,11 @@ async function main(): Promise<void> {
 
   const db = createPsqlDbClient();
   const signalsRepo = createMarketSignalsRepository(db);
+  const topics = createSignalsErrorTopics({
+    env,
+    marketSignals: signalsRepo,
+    logger,
+  });
   const previousPrices = createPreviousPriceStore();
   const levelCache = createPivotLevelCache({ marketData });
   const evaluator = createTriggerEvaluator({
@@ -78,12 +84,14 @@ async function main(): Promise<void> {
           logger.error('trigger evaluation failed', {
             message: error instanceof Error ? error.message : String(error),
           });
+          void publishSignalsHardFailure({ topics, kind: 'trigger_eval', error });
         });
       },
       onError: (error) => {
         logger.error('stream error', {
           message: error instanceof Error ? error.message : String(error),
         });
+        void publishSignalsHardFailure({ topics, kind: 'stream', error });
       },
     },
   });
@@ -98,6 +106,7 @@ async function main(): Promise<void> {
       logger.error('favorites sync failed', {
         message: error instanceof Error ? error.message : String(error),
       });
+      void publishSignalsHardFailure({ topics, kind: 'favorites_sync', error });
     },
   });
 

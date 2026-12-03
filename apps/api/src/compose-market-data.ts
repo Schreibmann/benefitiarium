@@ -18,7 +18,6 @@ import {
   createQueueTelegramNotifier,
   createRemoteMarketStreamHub,
   createStubTelegramNotifier,
-  createTelegramTopicPublisher,
   type LiveRuntime,
   type TelegramNotifier,
 } from '@moex/live';
@@ -39,6 +38,7 @@ import {
   createMemoryOutboxStore,
   createOutboxRepository,
   createPsqlDbClient,
+  createTelegramTopicPublisher,
   type DbClient,
   type FavoritesRepository,
   type FibonacciPivotLevelsRepository,
@@ -48,6 +48,7 @@ import {
   type LiveSignalsRepository,
   type MarketSignalsRepository,
   type OutboxRepository,
+  type TelegramTopicPublisher,
 } from '@moex/persistence';
 import { createRemoteLiveRuntime } from './live/remote-live-runtime.js';
 import { createCandleStreamMaterializer } from './market/candle-stream-materializer.js';
@@ -194,6 +195,7 @@ function createLiveTelegramWiring(input: {
   env: AppEnv;
   marketSignals: MarketSignalsRepository;
   outbox: OutboxRepository;
+  topics: TelegramTopicPublisher;
   logger: {
     info: (
       message: string,
@@ -206,19 +208,10 @@ function createLiveTelegramWiring(input: {
   };
 }): {
   telegram: TelegramNotifier;
-  topics: ReturnType<typeof createTelegramTopicPublisher>;
+  topics: TelegramTopicPublisher;
 } {
   const chatId = resolveTelegramChatId(input.env);
   const topicAlerts = parseTelegramTopicId(input.env.TELEGRAM_TOPIC_ALERTS);
-  const topicLogs = parseTelegramTopicId(input.env.TELEGRAM_TOPIC_LOGS);
-  const topicErrors = parseTelegramTopicId(input.env.TELEGRAM_TOPIC_ERRORS);
-  const topics = createTelegramTopicPublisher({
-    marketSignals: input.marketSignals,
-    chatId,
-    topicLogs,
-    topicErrors,
-    logger: input.logger,
-  });
   if (chatId !== null && topicAlerts !== null) {
     return {
       telegram: createQueueTelegramNotifier({
@@ -228,7 +221,7 @@ function createLiveTelegramWiring(input: {
         topicAlerts,
         logger: input.logger,
       }),
-      topics,
+      topics: input.topics,
     };
   }
   return {
@@ -236,7 +229,7 @@ function createLiveTelegramWiring(input: {
       outbox: input.outbox,
       logger: input.logger,
     }),
-    topics,
+    topics: input.topics,
   };
 }
 
@@ -246,6 +239,8 @@ export type ComposedMarketData = {
   streamHub: MarketStreamHub | null;
   liveRuntime: LiveRuntime | null;
   favorites: FavoritesRepository;
+  /** Platform-wide LOGS/ERRORS topic publisher (always available when market compose succeeds). */
+  topics: TelegramTopicPublisher;
 };
 
 /**
@@ -294,6 +289,13 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
   const liveLogger = createLogger({
     service: '@moex/api/live-runtime',
     level: env.LOG_LEVEL,
+  });
+  const topics = createTelegramTopicPublisher({
+    marketSignals: livePersistence.marketSignals,
+    chatId: resolveTelegramChatId(env),
+    topicLogs: parseTelegramTopicId(env.TELEGRAM_TOPIC_LOGS),
+    topicErrors: parseTelegramTopicId(env.TELEGRAM_TOPIC_ERRORS),
+    logger: liveLogger,
   });
 
   let chartLive: ChartLiveGateway | null = null;
@@ -372,11 +374,18 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
           });
         },
         onError: (error, candle) => {
+          const message = error instanceof Error ? error.message : 'unknown';
           liveLogger.warn('candle persist failed', {
             instrumentUid: candle.instrumentUid,
             interval: candle.interval,
             timeStart: candle.timeStart,
-            error: error instanceof Error ? error.message : 'unknown',
+            error: message,
+          });
+          void topics.publishError('candle persist failed', {
+            instrumentUid: candle.instrumentUid,
+            interval: candle.interval,
+            timeStart: candle.timeStart,
+            message,
           });
         },
       });
@@ -410,6 +419,7 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
           marketSignals: livePersistence.marketSignals,
           outbox: livePersistence.outbox,
           logger: liveLogger,
+          topics,
         });
         liveRuntime = createLiveRuntime({
           hub,
@@ -417,7 +427,7 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
           runtimeState: livePersistence.runtimeState,
           signals: livePersistence.signals,
           telegram: telegramWiring.telegram,
-          topics: telegramWiring.topics,
+          topics,
           streamLog,
           evaluateClosedBar: analyzer.evaluateClosedBar,
           evaluateLiveAlerts: analyzer.evaluateLiveAlerts,
@@ -439,19 +449,23 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
       });
     } catch (liveError: unknown) {
       liveRuntime = null;
+      const message = liveError instanceof Error ? liveError.message : 'unknown';
       liveLogger.warn('LiveRuntime init failed (chart stream kept)', {
-        error: liveError instanceof Error ? liveError.message : 'unknown',
+        error: message,
       });
+      void topics.publishError('LiveRuntime init failed', { message });
     }
   } catch (error: unknown) {
     chartLive = null;
     streamHub = null;
     liveRuntime = null;
+    const message = error instanceof Error ? error.message : 'unknown';
     if (env.LIVE_CANDLE_STREAM_LOG) {
       liveLogger.warn('live candle stream / LiveRuntime init failed', {
-        error: error instanceof Error ? error.message : 'unknown',
+        error: message,
       });
     }
+    void topics.publishError('live candle stream / hub init failed', { message });
   }
 
   return {
@@ -460,5 +474,6 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
     streamHub,
     liveRuntime,
     favorites,
+    topics,
   };
 }

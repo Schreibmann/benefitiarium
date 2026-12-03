@@ -1,6 +1,6 @@
 import type { AppEnv } from '@moex/config';
 import type { ChartMarketDataDeps, LiveRuntime } from '@moex/live';
-import type { FavoritesRepository } from '@moex/persistence';
+import type { FavoritesRepository, TelegramTopicPublisher } from '@moex/persistence';
 import Fastify from 'fastify';
 import { registerSandboxAdminRoutes, type SandboxAdminRouteDeps } from './admin/sandbox-routes.js';
 import { registerLiveRoutes } from './live/live-routes.js';
@@ -14,10 +14,48 @@ export type CreateAppOptions = {
   chartLive?: ChartLiveGateway;
   liveRuntime?: LiveRuntime;
   favorites?: FavoritesRepository;
+  /** Platform ERRORS/LOGS Telegram topic publisher (optional). */
+  topics?: TelegramTopicPublisher;
 };
+
+function readErrorStatusCode(error: unknown): number {
+  if (typeof error !== 'object' || error === null || !('statusCode' in error)) {
+    return 500;
+  }
+  const raw = error.statusCode;
+  if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 400) {
+    return 500;
+  }
+  return raw;
+}
+
+function readErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return 'unknown';
+}
 
 export async function createApp(options: CreateAppOptions) {
   const app = Fastify({ logger: false });
+
+  app.setErrorHandler((error, request, reply) => {
+    const statusCode = readErrorStatusCode(error);
+    const message = readErrorMessage(error);
+    if (statusCode >= 500) {
+      void options.topics?.publishError('api request failed', {
+        method: request.method,
+        url: request.url,
+        statusCode,
+        message,
+      });
+    }
+    void reply.status(statusCode).send({
+      statusCode,
+      error: statusCode >= 500 ? 'Internal Server Error' : 'Bad Request',
+      message,
+    });
+  });
 
   app.get('/api/v1/health', async () => ({
     status: 'ok',
