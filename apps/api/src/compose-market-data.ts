@@ -279,7 +279,28 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
         level: env.LOG_LEVEL,
       }),
     });
-    const hub = createMarketStreamHub({ client: streamClient, streamLog });
+    const hub = createMarketStreamHub({
+      client: streamClient,
+      streamLog,
+      gapBackfillFetch: async (window) => {
+        const rawCandles = await api.getCandles({
+          instrumentUid: window.instrumentUid,
+          interval: window.interval,
+          from: new Date(window.from),
+          to: new Date(window.to),
+        });
+        return rawCandles.map((candle) => ({
+          timeStart: candle.time,
+          open: candle.open,
+          high: candle.high,
+          low: candle.low,
+          close: candle.close,
+          volumeLots: candle.volume,
+          isComplete: candle.isComplete,
+          candleSource: window.candleSource,
+        }));
+      },
+    });
     streamHub = hub;
     const candlePersistence = await createCandlePersistence();
     const instrumentCache = new Map<string, string | null>();

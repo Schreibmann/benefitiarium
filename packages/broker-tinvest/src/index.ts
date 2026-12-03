@@ -79,6 +79,22 @@ export {
   favoritesToProviderSubscriptionKeys,
 } from './stream/favorites-candle-stream-sync.js';
 export type {
+  CandleWatermarkKey,
+  CandleWatermarkStore,
+  CreateGapBackfillRunnerInput,
+  GapBackfillFetch,
+  GapBackfillRunner,
+  GapBackfillWindow,
+  HistoricCandleSnapshot,
+  PlanGapBackfillInput,
+} from './stream/gap-backfill.js';
+export {
+  createCandleWatermarkStore,
+  createGapBackfillRunner,
+  mapHistoricSnapshotToStreamCandle,
+  planGapBackfillWindows,
+} from './stream/gap-backfill.js';
+export type {
   CanonicalStreamCandle,
   RealtimeBarState,
   StreamCandleSource,

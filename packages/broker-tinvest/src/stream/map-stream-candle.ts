@@ -38,8 +38,8 @@ export type CanonicalStreamCandle = {
   receivedAt: string;
   revision: number;
   eventHash: string;
-  /** Only for HistoricCandle / GetCandles — always null for stream Candle. */
-  historicalProviderIsComplete: null;
+  /** Only for HistoricCandle / GetCandles — null for live stream Candle. */
+  historicalProviderIsComplete: boolean | null;
 };
 
 export type MapStreamCandleOptions = {

@@ -4,7 +4,10 @@ import {
   type ChartLease,
   type ConsumerRef,
   createCandleScheduleFinalizer,
+  createGapBackfillRunner,
   formatProviderSubscriptionKey,
+  type GapBackfillFetch,
+  type GapBackfillRunner,
   isStreamCandleInterval,
   type ProviderSubscriptionKey,
   StreamConnectionManager,
@@ -57,6 +60,9 @@ export type CreateMarketStreamHubInput = {
   /** RT-05 schedule finalizer; created by default when omitted. */
   finalizer?: CandleScheduleFinalizer;
   finalizerTickMs?: number;
+  /** RT-06 reconnect GetCandles overlap backfill; disabled when omitted. */
+  gapBackfillFetch?: GapBackfillFetch;
+  gapBackfillRunner?: GapBackfillRunner;
 };
 
 /**
@@ -80,7 +86,17 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
       },
     });
 
+  const gapBackfill: GapBackfillRunner | null =
+    input.gapBackfillRunner ??
+    (input.gapBackfillFetch !== undefined
+      ? createGapBackfillRunner({
+          fetchCandles: input.gapBackfillFetch,
+          getDesired: () => registry.desiredProviderKeys(),
+        })
+      : null);
+
   const emitCandle = (candle: CanonicalStreamCandle): void => {
+    gapBackfill?.noteCandle(candle);
     if (isStreamCandleInterval(candle.interval)) {
       const providerKey = formatProviderSubscriptionKey({
         instrumentUid: candle.instrumentUid,
@@ -108,6 +124,21 @@ export function createMarketStreamHub(input: CreateMarketStreamHubInput): Market
         for (const handler of ackHandlers) {
           handler(acks);
         }
+      },
+      onStateChange: (state) => {
+        if (gapBackfill === null) {
+          return;
+        }
+        gapBackfill.onConnectionState(state);
+        void gapBackfill.runIfNeeded().then((candles) => {
+          if (candles.length === 0) {
+            return;
+          }
+          streamLog.clientEvent('gap backfill emitted', { count: candles.length });
+          for (const candle of candles) {
+            emitCandle(finalizer.observe(candle));
+          }
+        });
       },
     },
   });
