@@ -89,12 +89,12 @@
 
 ## Spec coverage
 
-| Spec item | Task |
+| Spec item                        | Task |
 | -------------------------------- | ---- |
-| Category query param + 400 | 2 |
-| Active + underlying filter | 2 |
-| Family near/next | 1–2 |
-| Empty → `families: []` | 2 |
-| Chart UI selects + Load | 3 |
-| Manual ticker fallback | 3 |
-| No DB import / no terminal stats | all |
+| Category query param + 400       | 2    |
+| Active + underlying filter       | 2    |
+| Family near/next                 | 1–2  |
+| Empty → `families: []`           | 2    |
+| Chart UI selects + Load          | 3    |
+| Manual ticker fallback           | 3    |
+| No DB import / no terminal stats | all  |

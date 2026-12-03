@@ -83,27 +83,27 @@ Machine-readable technical specification for an autonomous coding agent. The doc
 
 The table fixes required product values; code identifiers and paths are not translated.
 
-| Property | Required value |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| Indicator | `FIBONACCI_PIVOT_POINTS` |
-| Algorithm version | `1.0.0` |
-| Formula family | Fibonacci Pivot Points, Fibonacci Retracement |
-| Chart timeframe `5m` | Reference timeframe `1D` |
-| Chart timeframe `1h` | Reference timeframe `1W` |
-| Daily reference | |
-| Weekly reference | |
-| Coefficients | `0.382`, `0.618`, `1.000` |
-| Output levels | `P`, `R1`, `R2`, `R3`, `S1`, `S2`, `S3` |
-| Market data | T-Invest API provider adapter |
-| Initial exchange | MOEX |
-| Initial validation instrument | NG-12.26 |
-| Backend storage | repository pattern |
-| Background processing | |
-| Frontend chart engine | TanStack Charts v1; React adapter, frontend React |
-| Level rendering primitive | TanStack Charts `link` |
-| Level label primitive | TanStack Charts `text` chart annotation pattern |
-| API | |
-| Timestamp storage / transport | |
+| Property                      | Required value                                    |
+| ----------------------------- | ------------------------------------------------- |
+| Indicator                     | `FIBONACCI_PIVOT_POINTS`                          |
+| Algorithm version             | `1.0.0`                                           |
+| Formula family                | Fibonacci Pivot Points, Fibonacci Retracement     |
+| Chart timeframe `5m`          | Reference timeframe `1D`                          |
+| Chart timeframe `1h`          | Reference timeframe `1W`                          |
+| Daily reference               |                                                   |
+| Weekly reference              |                                                   |
+| Coefficients                  | `0.382`, `0.618`, `1.000`                         |
+| Output levels                 | `P`, `R1`, `R2`, `R3`, `S1`, `S2`, `S3`           |
+| Market data                   | T-Invest API provider adapter                     |
+| Initial exchange              | MOEX                                              |
+| Initial validation instrument | NG-12.26                                          |
+| Backend storage               | repository pattern                                |
+| Background processing         |                                                   |
+| Frontend chart engine         | TanStack Charts v1; React adapter, frontend React |
+| Level rendering primitive     | TanStack Charts `link`                            |
+| Level label primitive         | TanStack Charts `text` chart annotation pattern   |
+| API                           |                                                   |
+| Timestamp storage / transport |                                                   |
 
 ### 1.1. Mapping
 
@@ -415,13 +415,13 @@ Use the existing worker/job infrastructure.
 
 ### 7.1. Job types
 
-| Job | Trigger | Responsibility |
+| Job                             | Trigger                                      | Responsibility                                              |
 | ------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
-| `FIBONACCI_PIVOT_BACKFILL` | Admin/operator request or onboarding | Historical calculation for selected instrument/time range |
-| `FIBONACCI_PIVOT_DAILY_UPDATE` | Completed daily source period | Create levels for next applicable trading day (`5m` chart) |
-| `FIBONACCI_PIVOT_WEEKLY_UPDATE` | Completed weekly source period | Create levels for next applicable trading week (`1h` chart) |
-| `FIBONACCI_PIVOT_RECALCULATE` | Source candle correction/calendar correction | Recompute dependent target period(s) |
-| `FIBONACCI_PIVOT_RECONCILE` | Periodic maintenance | Find missing/stale pivot records and safely repair them |
+| `FIBONACCI_PIVOT_BACKFILL`      | Admin/operator request or onboarding         | Historical calculation for selected instrument/time range   |
+| `FIBONACCI_PIVOT_DAILY_UPDATE`  | Completed daily source period                | Create levels for next applicable trading day (`5m` chart)  |
+| `FIBONACCI_PIVOT_WEEKLY_UPDATE` | Completed weekly source period               | Create levels for next applicable trading week (`1h` chart) |
+| `FIBONACCI_PIVOT_RECALCULATE`   | Source candle correction/calendar correction | Recompute dependent target period(s)                        |
+| `FIBONACCI_PIVOT_RECONCILE`     | Periodic maintenance                         | Find missing/stale pivot records and safely repair them     |
 
 Repo implementation (`apps/worker-fib-pivots`): `FIBONACCI_PIVOT_BACKFILL` is opt-in via `FIB_PIVOT_BACKFILL_ENABLED` (default off). Bounded by `FIB_PIVOT_BACKFILL_LOOKBACK_DAYS` (max 366) and chunked by `FIB_PIVOT_BACKFILL_CHUNK_DAYS`; walks oldest→newest for both `5m` and `1h`, idempotent upserts, locks/retries/metrics + ERRORS topic on hard failures. Prior reference period per chunk is loaded by `ensureFibonacciPivots`.
 
@@ -569,15 +569,15 @@ A valid request with no calculated periods may return an empty `periods` array w
 
 ### 9.2. Relevant TanStack Charts primitives
 
-| Primitive | Use |
+| Primitive     | Use                                                                                                       |
 | ------------- | --------------------------------------------------------------------------------------------------------- |
-| `defineChart` | Chart definition and composition |
-| `link` | Independent finite segments with explicit endpoints; required for time-bounded pivot levels |
-| `text` | Data-anchored labels for `P`, `R1`…`S3`, if the existing UI does not render labels in an external overlay |
-| `ruleY` | Full-width horizontal reference line; do NOT use for period-bounded pivot segments |
-| `scaleUtc` | Time scale for UTC `Date` values |
-| `scaleLinear` | Numeric price scale |
-| React `Chart` | Chart rendering component |
+| `defineChart` | Chart definition and composition                                                                          |
+| `link`        | Independent finite segments with explicit endpoints; required for time-bounded pivot levels               |
+| `text`        | Data-anchored labels for `P`, `R1`…`S3`, if the existing UI does not render labels in an external overlay |
+| `ruleY`       | Full-width horizontal reference line; do NOT use for period-bounded pivot segments                        |
+| `scaleUtc`    | Time scale for UTC `Date` values                                                                          |
+| `scaleLinear` | Numeric price scale                                                                                       |
+| React `Chart` | Chart rendering component                                                                                 |
 
 Official docs say `link` draws one independent segment per row and accepts `x1`, `y1`, `x2`, `y2`; pass a stable key channel for keyed reconciliation. `ruleY` spans the complete inner chart width and is therefore not suitable for the period-bounded levels.
 

@@ -10,18 +10,18 @@
 
 ## Stack
 
-| Area | Current | Decision |
-| --------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| App package | `apps/web` (`@moex/web`) | Keep |
-| Bundler | Vite 7 | Keep |
-| UI framework | React 19 | Keep |
-| Router | Manual `window.location.pathname` checks in `App.tsx` | Keep until shell needs multi-route layout; no new router library |
-| State | Local React state; session token store for Admin | Prefer local state / small modules; do not add a global state library for tokens/shell |
-| Charts | Not on `main` yet (lives on realtime branch) | Reuse TanStack Charts when chart route merges; do not add a second chart lib |
-| CSS | Plain CSS per feature (`sandbox-admin.css`); no design tokens | Introduce shared tokens (UI-002); no CSS-in-JS / CSS Modules framework |
-| UI kit | None | Build shared primitives in `apps/web/src/shared/ui` (UI-004); do not add Material/Chakra/etc. |
-| Tests | Vitest unit + Playwright e2e (Admin) | Keep |
-| Package manager | pnpm workspace + turbo | Keep |
+| Area            | Current                                                       | Decision                                                                                      |
+| --------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| App package     | `apps/web` (`@moex/web`)                                      | Keep                                                                                          |
+| Bundler         | Vite 7                                                        | Keep                                                                                          |
+| UI framework    | React 19                                                      | Keep                                                                                          |
+| Router          | Manual `window.location.pathname` checks in `App.tsx`         | Keep until shell needs multi-route layout; no new router library                              |
+| State           | Local React state; session token store for Admin              | Prefer local state / small modules; do not add a global state library for tokens/shell        |
+| Charts          | Not on `main` yet (lives on realtime branch)                  | Reuse TanStack Charts when chart route merges; do not add a second chart lib                  |
+| CSS             | Plain CSS per feature (`sandbox-admin.css`); no design tokens | Introduce shared tokens (UI-002); no CSS-in-JS / CSS Modules framework                        |
+| UI kit          | None                                                          | Build shared primitives in `apps/web/src/shared/ui` (UI-004); do not add Material/Chakra/etc. |
+| Tests           | Vitest unit + Playwright e2e (Admin)                          | Keep                                                                                          |
+| Package manager | pnpm workspace + turbo                                        | Keep                                                                                          |
 
 No duplicate UI library is required: the current stack is enough for design tokens, App Shell, and Landing/Dashboard.
 
@@ -29,11 +29,11 @@ No duplicate UI library is required: the current stack is enough for design toke
 
 ## Routing map (main)
 
-| Path | Surface | Notes |
-| --------------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- |
-| `/` | Placeholder home | Will become Landing (UI-005) |
+| Path                        | Surface          | Notes                                                                 |
+| --------------------------- | ---------------- | --------------------------------------------------------------------- |
+| `/`                         | Placeholder home | Will become Landing (UI-005)                                          |
 | `/admin/sandbox` (+ nested) | Sandbox Admin UI | Feature-local CSS; keep behind ADMIN token / Feature-CSS; ADMIN token |
-| `/charts/:ticker` | Not on `main` | Present on realtime branch; later Instrument page (UI-008) |
+| `/charts/:ticker`           | Not on `main`    | Present on realtime branch; later Instrument page (UI-008)            |
 
 End-user dashboard auth is not present yet; Sandbox Admin uses a separate server-side ADMIN token.
 
@@ -66,15 +66,15 @@ apps/web/src/
 
 ## Gaps vs visual concept
 
-| Gap | Tracked as |
-| ------------------------------------ | ----------------------------------------------------- |
-| No design tokens / Dark·Light theme | UI-002 |
-| No App Shell (sidebar/topbar) | UI-003 |
-| No shared UI primitives | UI-004 |
-| No Landing Page | UI-005 |
-| No Dashboard overview + empty states | UI-006 / UI-007 |
-| Chart/instrument not on `main` | UI-008 / UI-009 (after merge or re-port) |
-| Visual concept body mostly RU-only | Follow-up bilingual pass |
+| Gap                                  | Tracked as                               |
+| ------------------------------------ | ---------------------------------------- |
+| No design tokens / Dark·Light theme  | UI-002                                   |
+| No App Shell (sidebar/topbar)        | UI-003                                   |
+| No shared UI primitives              | UI-004                                   |
+| No Landing Page                      | UI-005                                   |
+| No Dashboard overview + empty states | UI-006 / UI-007                          |
+| Chart/instrument not on `main`       | UI-008 / UI-009 (after merge or re-port) |
+| Visual concept body mostly RU-only   | Follow-up bilingual pass                 |
 
 ---
 

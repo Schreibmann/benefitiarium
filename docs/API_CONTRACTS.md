@@ -8,11 +8,11 @@ Sanitized notes from spikes. Do not commit tokens or personal account payloads.
 
 ## T-Invest SDK (`@ttech-pub/*`) — BL-013 / BL-014
 
-| Package | Pinned version |
+| Package                       | Pinned version |
 | ----------------------------- | -------------- |
-| `@ttech-pub/invest-sdk-node` | `1.61.0` |
-| `@ttech-pub/invest-core` | `1.61.0` |
-| `@ttech-pub/grpc-node-client` | `1.61.0` |
+| `@ttech-pub/invest-sdk-node`  | `1.61.0`       |
+| `@ttech-pub/invest-core`      | `1.61.0`       |
+| `@ttech-pub/grpc-node-client` | `1.61.0`       |
 
 Runtime notes:
 

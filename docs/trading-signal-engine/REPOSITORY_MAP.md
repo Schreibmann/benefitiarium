@@ -52,13 +52,13 @@ UI `/app/signals` is a shell without API; no signal REST yet.
 
 ## Adapter plan
 
-| Module | Approach |
-| ----------------- | ------------------------------------------------------------------------------------------ |
-| Fibonacci pivots | Wrap `@moex/indicators` — no formula fork |
-| Volume profile | Wrap trades calculator; OHLCV → `APPROXIMATE` / trades; OHLCV → `APPROXIMATE` |
-| Instrument spec | Map domain → engine; missing pointValue → `INSTRUMENT_SPEC_UNAVAILABLE` |
-| Session calendar | Stub `UNAVAILABLE` until loader exists |
-| Candle normalizer | Map stream/domain → engine candle + revision gates |
+| Module            | Approach                                                                      |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Fibonacci pivots  | Wrap `@moex/indicators` — no formula fork                                     |
+| Volume profile    | Wrap trades calculator; OHLCV → `APPROXIMATE` / trades; OHLCV → `APPROXIMATE` |
+| Instrument spec   | Map domain → engine; missing pointValue → `INSTRUMENT_SPEC_UNAVAILABLE`       |
+| Session calendar  | Stub `UNAVAILABLE` until loader exists                                        |
+| Candle normalizer | Map stream/domain → engine candle + revision gates                            |
 
 ---
 

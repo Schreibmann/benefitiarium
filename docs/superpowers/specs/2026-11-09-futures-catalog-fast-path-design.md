@@ -93,12 +93,12 @@ Reuse catalog provider cache (already TTL + singleflight). Prefer iterating futu
 
 Persistent atom (e.g. `futuresCatalogStore`) holding:
 
-| Field | RU / EN meaning |
-| ------------ | ---------------------------------------------------------------------------------------------------- |
-| `syncedAt` | ISO from last successful API payload (or `null`) |
-| `categories` | full `categories` array (or empty) |
-| `status` | `idle` \ | `loading` \ | `refreshing` \ | `error` |
-| `error` | last refresh error message or `null` |
+| Field        | RU / EN meaning                                  |
+| ------------ | ------------------------------------------------ |
+| `syncedAt`   | ISO from last successful API payload (or `null`) |
+| `categories` | full `categories` array (or empty)               |
+| `status`     | `idle` \                                         | `loading` \ | `refreshing` \ | `error` |
+| `error`      | last refresh error message or `null`             |
 
 Persistence key: e.g. `moex:futures-catalog:v1` via `@nanostores/persistent` (JSON encode/decode).
 

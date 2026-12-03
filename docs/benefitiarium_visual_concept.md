@@ -18,66 +18,66 @@ Descriptor: Market Intelligence & Trading Platform
 
 ### 3.1. Dark theme
 
-| Token | | |
-| ------------------ | --------- | --------------------------------- |
-| `--bg-canvas` | `#0B0F15` | |
-| `--bg-sidebar` | `#101722` | |
-| `--bg-surface` | `#151E2A` | |
-| `--bg-elevated` | `#1B2635` | Popover, dropdown, modal |
-| `--bg-hover` | `#202D3E` | |
-| `--border-subtle` | `#263345` | |
-| `--border-strong` | `#3A4A60` | |
-| `--text-primary` | `#F1F4F8` | |
-| `--text-secondary` | `#A2ADBC` | |
-| `--text-muted` | `#748194` | |
-| `--brand-primary` | `#D7A64A` | |
-| `--brand-hover` | `#E6B95F` | Hover CTA |
-| `--brand-soft` | `#3B2D19` | |
-| `--positive` | `#2FC18B` | |
-| `--negative` | `#F06B70` | |
-| `--warning` | `#E7AD4D` | |
-| `--info` | `#68A9E8` | |
-| `--focus` | `#F0C46F` | Focus ring |
+| Token              |           |                          |
+| ------------------ | --------- | ------------------------ |
+| `--bg-canvas`      | `#0B0F15` |                          |
+| `--bg-sidebar`     | `#101722` |                          |
+| `--bg-surface`     | `#151E2A` |                          |
+| `--bg-elevated`    | `#1B2635` | Popover, dropdown, modal |
+| `--bg-hover`       | `#202D3E` |                          |
+| `--border-subtle`  | `#263345` |                          |
+| `--border-strong`  | `#3A4A60` |                          |
+| `--text-primary`   | `#F1F4F8` |                          |
+| `--text-secondary` | `#A2ADBC` |                          |
+| `--text-muted`     | `#748194` |                          |
+| `--brand-primary`  | `#D7A64A` |                          |
+| `--brand-hover`    | `#E6B95F` | Hover CTA                |
+| `--brand-soft`     | `#3B2D19` |                          |
+| `--positive`       | `#2FC18B` |                          |
+| `--negative`       | `#F06B70` |                          |
+| `--warning`        | `#E7AD4D` |                          |
+| `--info`           | `#68A9E8` |                          |
+| `--focus`          | `#F0C46F` | Focus ring               |
 
 ### 3.2. Light theme
 
-| Token | | |
-| ------------------ | --------- | --------------------------------- |
-| `--bg-canvas` | `#F3F5F8` | |
-| `--bg-sidebar` | `#FFFFFF` | |
-| `--bg-surface` | `#FFFFFF` | |
-| `--bg-elevated` | `#FFFFFF` | Popover, dropdown, modal |
-| `--bg-hover` | `#F0F3F7` | |
-| `--border-subtle` | `#E3E8EF` | |
-| `--border-strong` | `#C8D1DE` | |
-| `--text-primary` | `#172230` | |
-| `--text-secondary` | `#586779` | |
-| `--text-muted` | `#8491A1` | |
-| `--brand-primary` | `#A97825` | |
-| `--brand-hover` | `#91651D` | Hover CTA |
-| `--brand-soft` | `#F7EEDC` | |
-| `--positive` | `#11845F` | |
-| `--negative` | `#CF4652` | |
-| `--warning` | `#A96A0B` | |
-| `--info` | `#286EAE` | |
-| `--focus` | `#A97825` | Focus ring |
+| Token              |           |                          |
+| ------------------ | --------- | ------------------------ |
+| `--bg-canvas`      | `#F3F5F8` |                          |
+| `--bg-sidebar`     | `#FFFFFF` |                          |
+| `--bg-surface`     | `#FFFFFF` |                          |
+| `--bg-elevated`    | `#FFFFFF` | Popover, dropdown, modal |
+| `--bg-hover`       | `#F0F3F7` |                          |
+| `--border-subtle`  | `#E3E8EF` |                          |
+| `--border-strong`  | `#C8D1DE` |                          |
+| `--text-primary`   | `#172230` |                          |
+| `--text-secondary` | `#586779` |                          |
+| `--text-muted`     | `#8491A1` |                          |
+| `--brand-primary`  | `#A97825` |                          |
+| `--brand-hover`    | `#91651D` | Hover CTA                |
+| `--brand-soft`     | `#F7EEDC` |                          |
+| `--positive`       | `#11845F` |                          |
+| `--negative`       | `#CF4652` |                          |
+| `--warning`        | `#A96A0B` |                          |
+| `--info`           | `#286EAE` |                          |
+| `--focus`          | `#A97825` | Focus ring               |
 
 - Landing Page: 48–64 px desktop, 36–42 px tablet, 30–34 px mobile.
 
-| | |
-| ----------------------------------- | ---------------------------------- |
-| | 4 px |
-| | 20–24 px |
-| | 16 px |
-| | 12 px |
-| | 8 px |
-| | 6 px |
-| | 40 px |
-| input/select | 40 px |
-| topbar Dashboard | 64 px |
-| sidebar expanded | 248 px |
-| sidebar collapsed | 72 px |
-| | 1200–1280 px |
+|                           |                                    |
+| ------------------------- | ---------------------------------- |
+|                           | 4 px                               |
+|                           | 20–24 px                           |
+|                           | 16 px                              |
+|                           | 12 px                              |
+|                           | 8 px                               |
+|                           | 6 px                               |
+|                           | 40 px                              |
+| input/select              | 40 px                              |
+| topbar Dashboard          | 64 px                              |
+| sidebar expanded          | 248 px                             |
+| sidebar collapsed         | 72 px                              |
+|                           | 1200–1280 px                       |
 | Dashboard content padding | 24 px desktop, 16 px tablet/mobile |
 
 ---
@@ -123,18 +123,18 @@ Watchlist:
 
 ---
 
-| | |
-| --------------------- | ------------------------------------------------------------------------------------ |
-| | `positive` + `+` |
-| | `negative` + `−` |
-| | `text-secondary` |
-| Realtime connected | `positive` + «LIVE» |
-| | `warning` + «DELAYED» |
-| | `warning`/`negative` + «STALE» |
-| | `negative` + «OFFLINE» |
-| Sandbox | |
-| Paper | |
-| Live trading | |
+|                    |                                |
+| ------------------ | ------------------------------ |
+|                    | `positive` + `+`               |
+|                    | `negative` + `−`               |
+|                    | `text-secondary`               |
+| Realtime connected | `positive` + «LIVE»            |
+|                    | `warning` + «DELAYED»          |
+|                    | `warning`/`negative` + «STALE» |
+|                    | `negative` + «OFFLINE»         |
+| Sandbox            |                                |
+| Paper              |                                |
+| Live trading       |                                |
 
 ---
 
@@ -301,26 +301,26 @@ apps/
 
 ## 17. Implementation backlog
 
-| ID | | | |
-| ------ | --------- | --------------------------- | --------------------------------------------------------------------------------------------- |
-| UI-001 | P0 | | |
-| UI-002 | P0 | Design tokens Dark/Light | |
-| UI-003 | P0 | App shell | Sidebar, topbar, responsive layout desktop/tablet/mobile |
-| UI-004 | P0 | Shared UI primitives | Buttons, inputs, cards, badges, tables, dialogs, empty/loading/error states |
-| UI-005 | P1 | Landing Page | |
-| UI-006 | P0 | Dashboard Overview | |
-| UI-007 | P0 | Empty/onboarding Dashboard | |
-| UI-008 | P0 | Market/instrument page | timeframe, history/realtime controls |
-| UI-009 | P0 | Realtime UI integration | Start/Stop CONNECTING/LIVE/STALE/ERROR |
-| UI-010 | P1 | Signals UI | |
-| UI-011 | P1 | Strategies UI | |
-| UI-012 | P1 | Backtesting UI | |
-| UI-013 | P1 | Trading/Portfolio UI | |
-| UI-014 | P1 | Sandbox Admin UI | Accounts, funding, close, history, sync/recovery audit |
-| UI-015 | P1 | Responsive pass | |
-| UI-016 | P1 | Accessibility pass | focus, labels, reduced motion |
-| UI-017 | P1 | Visual regression | Landing/Dashboard Dark/Light |
-| UI-018 | P2 | Dashboard customization | |
+| ID     |     |                            |                                                                             |
+| ------ | --- | -------------------------- | --------------------------------------------------------------------------- |
+| UI-001 | P0  |                            |                                                                             |
+| UI-002 | P0  | Design tokens Dark/Light   |                                                                             |
+| UI-003 | P0  | App shell                  | Sidebar, topbar, responsive layout desktop/tablet/mobile                    |
+| UI-004 | P0  | Shared UI primitives       | Buttons, inputs, cards, badges, tables, dialogs, empty/loading/error states |
+| UI-005 | P1  | Landing Page               |                                                                             |
+| UI-006 | P0  | Dashboard Overview         |                                                                             |
+| UI-007 | P0  | Empty/onboarding Dashboard |                                                                             |
+| UI-008 | P0  | Market/instrument page     | timeframe, history/realtime controls                                        |
+| UI-009 | P0  | Realtime UI integration    | Start/Stop CONNECTING/LIVE/STALE/ERROR                                      |
+| UI-010 | P1  | Signals UI                 |                                                                             |
+| UI-011 | P1  | Strategies UI              |                                                                             |
+| UI-012 | P1  | Backtesting UI             |                                                                             |
+| UI-013 | P1  | Trading/Portfolio UI       |                                                                             |
+| UI-014 | P1  | Sandbox Admin UI           | Accounts, funding, close, history, sync/recovery audit                      |
+| UI-015 | P1  | Responsive pass            |                                                                             |
+| UI-016 | P1  | Accessibility pass         | focus, labels, reduced motion                                               |
+| UI-017 | P1  | Visual regression          | Landing/Dashboard Dark/Light                                                |
+| UI-018 | P2  | Dashboard customization    |                                                                             |
 
 - UI-001 → UI-002 → UI-003 → UI-004.
 - UI-003 UI-004 → UI-005 UI-006.
@@ -354,7 +354,7 @@ apps/
 ---
 
 7. Signals, Strategies, Backtesting, Trading Portfolio.
-9. responsive, accessibility visual regression pass.
+8. responsive, accessibility visual regression pass.
 
 ---
 
@@ -377,4 +377,3 @@ UI library, CSS approach, testing setup coding conventions.
 ---
 
 Institutional Trading.
-

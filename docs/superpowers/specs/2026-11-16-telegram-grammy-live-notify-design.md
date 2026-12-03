@@ -27,14 +27,14 @@ Live Mode already enqueues a `signal.telegram` outbox stub, but there is no real
 
 ## Decisions locked
 
-| Topic | Choice |
+| Topic                 | Choice                                                                    |
 | --------------------- | ------------------------------------------------------------------------- |
-| Delivery architecture | Notifications queue + `worker-notifier` (not in-process Live HTTP) |
-| Library | Grammy (`pnpm add` explicitly approved) |
-| Scope bring-up | Cherry-pick full BL-106…109, then wire Live |
-| Branch | `cursor/bl-109-grammy-live-notify` from `cursor/independent-live-runtime` |
-| Forum topics | Alerts + Logs + Errors topics |
-| ADR clash | Keep Live `ADR-011`; renumber market-triggers ADR to **012** if needed |
+| Delivery architecture | Notifications queue + `worker-notifier` (not in-process Live HTTP)        |
+| Library               | Grammy (`pnpm add` explicitly approved)                                   |
+| Scope bring-up        | Cherry-pick full BL-106…109, then wire Live                               |
+| Branch                | `cursor/bl-109-grammy-live-notify` from `cursor/independent-live-runtime` |
+| Forum topics          | Alerts + Logs + Errors topics                                             |
+| ADR clash             | Keep Live `ADR-011`; renumber market-triggers ADR to **012** if needed    |
 
 ## Architecture
 
@@ -68,14 +68,14 @@ On top of BL-107 migration `004_market_signals_notifications.sql`:
 
 ### Live → signal mapping
 
-| Live event | `kind` | `eval_mode` | Topic |
+| Live event            | `kind`                    | `eval_mode` | Topic  |
 | --------------------- | ------------------------- | ----------- | ------ |
-| APPROACH | `approach` | `intrabar` | alerts |
-| CROSS | `cross` | `intrabar` | alerts |
-| LEVEL_CONSOLIDATION | `consolidation` | `intrabar` | alerts |
-| entry_confirm | `entry_confirm` | `close` | alerts |
-| Live/notifier ops log | *(no market_signals row)* | — | logs |
-| Platform error log | *(no market_signals row)* | — | errors |
+| APPROACH              | `approach`                | `intrabar`  | alerts |
+| CROSS                 | `cross`                   | `intrabar`  | alerts |
+| LEVEL_CONSOLIDATION   | `consolidation`           | `intrabar`  | alerts |
+| entry_confirm         | `entry_confirm`           | `close`     | alerts |
+| Live/notifier ops log | *(no market_signals row)* | —           | logs   |
+| Platform error log    | *(no market_signals row)* | —           | errors |
 
 Live `trigger_id`s: `live.level_alert` / `live.entry_confirm`. Dedupe key includes instrument, level/signal id, kind, time bucket — alongside Live engine dedup.
 
@@ -104,14 +104,14 @@ Shared helper (API compose, usable by Live and other services): enqueue notifica
 
 ## Config
 
-| Variable | Purpose |
+| Variable                | Purpose                            |
 | ----------------------- | ---------------------------------- |
-| `TELEGRAM_BOT_TOKEN` | Bot API token (secret) |
-| `TELEGRAM_CHAT_ID` | Forum group chat id |
-| `TELEGRAM_TOPIC_ALERTS` | Thread id for signals |
-| `TELEGRAM_TOPIC_LOGS` | Thread id for ops logs |
-| `TELEGRAM_TOPIC_ERRORS` | Thread id for platform error logs |
-| `NOTIFIER_POLL_MS` | Worker poll interval (from BL-109) |
+| `TELEGRAM_BOT_TOKEN`    | Bot API token (secret)             |
+| `TELEGRAM_CHAT_ID`      | Forum group chat id                |
+| `TELEGRAM_TOPIC_ALERTS` | Thread id for signals              |
+| `TELEGRAM_TOPIC_LOGS`   | Thread id for ops logs             |
+| `TELEGRAM_TOPIC_ERRORS` | Thread id for platform error logs  |
+| `NOTIFIER_POLL_MS`      | Worker poll interval (from BL-109) |
 
 Empty values = delivery disabled. Worker without token does not start (fail fast). API without token still runs; nothing is sent.
 

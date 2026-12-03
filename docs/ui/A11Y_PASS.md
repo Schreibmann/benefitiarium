@@ -8,16 +8,16 @@ Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visua
 
 ## Checklist
 
-| Criterion | Status | Notes |
+| Criterion                 | Status | Notes                                                                              |
 | ------------------------- | ------ | ---------------------------------------------------------------------------------- |
-| Keyboard navigation | DONE | Skip links; Esc closes drawers/menus; Signals tabs ArrowLeft/Right |
-| Visible focus | DONE | Global `:focus-visible` via tokens `--focus`; mouse focus not forced |
-| Icon-only aria-labels | DONE | Menu, collapse, theme switch, notifications, landing menu |
-| Contrast / not color-only | DONE | Modes/status use text labels + badges (SANDBOX/PAPER/LIVE, BUY/SELL) |
-| `prefers-reduced-motion` | DONE | Base, shell drawer, landing header, skip-link, spinners |
-| Tables captions | DONE | `Table` supports visually-hidden caption (no dense data tables on these pages yet) |
-| LIVE confirm readable | DONE | ConfirmDialog alertdialog + mobile full-width actions (UI-015) |
-| Drawer a11y | DONE | `inert` when closed on ≤1279; `aria-expanded` / `aria-controls` on menu |
+| Keyboard navigation       | DONE   | Skip links; Esc closes drawers/menus; Signals tabs ArrowLeft/Right                 |
+| Visible focus             | DONE   | Global `:focus-visible` via tokens `--focus`; mouse focus not forced               |
+| Icon-only aria-labels     | DONE   | Menu, collapse, theme switch, notifications, landing menu                          |
+| Contrast / not color-only | DONE   | Modes/status use text labels + badges (SANDBOX/PAPER/LIVE, BUY/SELL)               |
+| `prefers-reduced-motion`  | DONE   | Base, shell drawer, landing header, skip-link, spinners                            |
+| Tables captions           | DONE   | `Table` supports visually-hidden caption (no dense data tables on these pages yet) |
+| LIVE confirm readable     | DONE   | ConfirmDialog alertdialog + mobile full-width actions (UI-015)                     |
+| Drawer a11y               | DONE   | `inert` when closed on ≤1279; `aria-expanded` / `aria-controls` on menu            |
 
 ## Surfaces
 

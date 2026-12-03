@@ -10,19 +10,19 @@
 
 ### Что есть сейчас
 
-| Область | Состояние |
-| ------- | --------- |
-| Foundation (M0) | CI, Postgres, Zod-домен, контракты, stub-воркеры, Vite/React |
-| Providers (M1) | T‑Invest + MOEX ISS адаптеры, `HistoryImportService` (read-only) |
-| Sandbox Admin (E7A / M6) | Защищённый CRUD sandbox-аккаунтов через Admin API/UI |
-| Futures history coverage | Импорт истории фьючерсов + coverage API/UI |
-| Realtime + Live Mode | Shared candle stream, LiveRuntime, алерты + TSE confirm → Telegram |
-| Workers | `worker-market-data`, `worker-strategy`, `worker-fib-pivots`, `worker-backtest`, `worker-notifier` |
-| Fibonacci pivots | Персистентные daily/weekly уровни + reconcile/backfill |
-| `@moex/live` | Out-of-process Live host + hub HTTP/SSE |
-| UI market | Market pages + visual regression (Playwright) |
-| TSE Phase 7 | Confirm path + `worker-backtest` / `/api/v1/backtests` / `/app/backtesting` |
-| ERRORS topic | Worker / pipeline wiring для Telegram **errors** |
+| Область                  | Состояние                                                                                          |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| Foundation (M0)          | CI, Postgres, Zod-домен, контракты, stub-воркеры, Vite/React                                       |
+| Providers (M1)           | T‑Invest + MOEX ISS адаптеры, `HistoryImportService` (read-only)                                   |
+| Sandbox Admin (E7A / M6) | Защищённый CRUD sandbox-аккаунтов через Admin API/UI                                               |
+| Futures history coverage | Импорт истории фьючерсов + coverage API/UI                                                         |
+| Realtime + Live Mode     | Shared candle stream, LiveRuntime, алерты + TSE confirm → Telegram                                 |
+| Workers                  | `worker-market-data`, `worker-strategy`, `worker-fib-pivots`, `worker-backtest`, `worker-notifier` |
+| Fibonacci pivots         | Персистентные daily/weekly уровни + reconcile/backfill                                             |
+| `@moex/live`             | Out-of-process Live host + hub HTTP/SSE                                                            |
+| UI market                | Market pages + visual regression (Playwright)                                                      |
+| TSE Phase 7              | Confirm path + `worker-backtest` / `/api/v1/backtests` / `/app/backtesting`                        |
+| ERRORS topic             | Worker / pipeline wiring для Telegram **errors**                                                   |
 
 Актуальное DONE / TODO: [docs/STATUS.md](docs/STATUS.md).
 
@@ -51,21 +51,21 @@
 6. **Telegram delivery.** `worker-notifier` (Grammy) доставляет очередь в forum: **alerts** / **logs** / **errors**. Live start/stop → logs; hard failures → errors. Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_TOPIC_ALERTS|LOGS|ERRORS`.
 7. **Ops.** Dashboard Live: Start / Stop / Sync / Refresh. `LIVE_CANDLE_STREAM_LOG=true` — lifecycle/candle логи.
 
-| Уже есть | Отложено |
-| -------- | -------- |
-| Live alerts + TSE → notifications queue | Durable setup/alert store across restarts |
+| Уже есть                                 | Отложено                                               |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Live alerts + TSE → notifications queue  | Durable setup/alert store across restarts              |
 | Grammy forum topics (alerts/logs/errors) | Full MTF context opposition / workers host / autostart |
-| Persisted fib pivots + best-effort VP | Equity curve UI / Postgres backtest repos |
+| Persisted fib pivots + best-effort VP    | Equity curve UI / Postgres backtest repos              |
 
 #### Live API
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| GET | `/api/v1/live` | Снимок LiveRuntime |
-| POST | `/api/v1/live/start` | Запуск Live |
-| POST | `/api/v1/live/stop` | Остановка Live |
-| GET | `/api/v1/favorites` | Только фьючерсы GetFavorites |
-| POST | `/api/v1/favorites/sync` | Re-pull favorites + resync STRATEGY leases if running |
+| Method | Path                     | Notes                                                 |
+| ------ | ------------------------ | ----------------------------------------------------- |
+| GET    | `/api/v1/live`           | Снимок LiveRuntime                                    |
+| POST   | `/api/v1/live/start`     | Запуск Live                                           |
+| POST   | `/api/v1/live/stop`      | Остановка Live                                        |
+| GET    | `/api/v1/favorites`      | Только фьючерсы GetFavorites                          |
+| POST   | `/api/v1/favorites/sync` | Re-pull favorites + resync STRATEGY leases if running |
 
 ### Что работает сейчас (E7A Sandbox Admin)
 
@@ -86,21 +86,21 @@
 
 #### Admin API (нужен `Authorization: Bearer <ADMIN_API_TOKEN>`)
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| GET | `/api/v1/health` | Публичный liveness |
-| GET | `/api/v1/admin/sandbox/overview` | Host, counters, fund policy notes |
-| GET | `/api/v1/admin/sandbox/accounts` | Optional `?status=` |
-| GET | `/api/v1/admin/sandbox/accounts/:id` | Account + portfolio/positions/orders |
-| GET | `/api/v1/admin/sandbox/operations` | Очищенные ошибки |
-| GET | `/api/v1/admin/sandbox/operations/:id` | Polling target after POST |
-| GET | `/api/v1/admin/sandbox/accounts/:id/audit` | Append-only audit trail |
-| POST | `/api/v1/admin/sandbox/accounts` | Create (needs `Idempotency-Key`) → `202` |
-| POST | `/api/v1/admin/sandbox/sync` | Global sync → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/sync` | Account sync → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/fund` | RUB amount as decimal string → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/close/preview` | Open orders/positions snapshot |
-| POST | `/api/v1/admin/sandbox/accounts/:id/close` | Preview + confirmation → `202` |
+| Method | Path                                               | Notes                                    |
+| ------ | -------------------------------------------------- | ---------------------------------------- |
+| GET    | `/api/v1/health`                                   | Публичный liveness                       |
+| GET    | `/api/v1/admin/sandbox/overview`                   | Host, counters, fund policy notes        |
+| GET    | `/api/v1/admin/sandbox/accounts`                   | Optional `?status=`                      |
+| GET    | `/api/v1/admin/sandbox/accounts/:id`               | Account + portfolio/positions/orders     |
+| GET    | `/api/v1/admin/sandbox/operations`                 | Очищенные ошибки                         |
+| GET    | `/api/v1/admin/sandbox/operations/:id`             | Polling target after POST                |
+| GET    | `/api/v1/admin/sandbox/accounts/:id/audit`         | Append-only audit trail                  |
+| POST   | `/api/v1/admin/sandbox/accounts`                   | Create (needs `Idempotency-Key`) → `202` |
+| POST   | `/api/v1/admin/sandbox/sync`                       | Global sync → `202`                      |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/sync`          | Account sync → `202`                     |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/fund`          | RUB amount as decimal string → `202`     |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/close/preview` | Open orders/positions snapshot           |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/close`         | Preview + confirmation → `202`           |
 
 Production T‑Invest base URL отклоняется для Sandbox Admin. Токены не попадают в ответы API.
 
@@ -135,14 +135,14 @@ pnpm db:migrate
 
 Важные env (см. `.env.example`):
 
-| Variable | Purpose |
-| -------- | ------- |
-| `DATABASE_URL` | Подключение Postgres |
-| `ADMIN_API_TOKEN` | Bearer для Admin API/UI (пусто = admin отключён) |
-| `SANDBOX_ADMIN_STORE` | `auto` (default) / `memory` / `postgres` |
-| `TINVEST_SANDBOX_TOKEN` | Live sandbox SDK; пусто → fixture |
-| `TINVEST_BASE_URL` | Только sandbox host для Admin |
-| `TINVEST_READ_ONLY_TOKEN` / `TINVEST_FULL_ACCESS_TOKEN` | Позже; не в browser |
+| Variable                                                | Purpose                                          |
+| ------------------------------------------------------- | ------------------------------------------------ |
+| `DATABASE_URL`                                          | Подключение Postgres                             |
+| `ADMIN_API_TOKEN`                                       | Bearer для Admin API/UI (пусто = admin отключён) |
+| `SANDBOX_ADMIN_STORE`                                   | `auto` (default) / `memory` / `postgres`         |
+| `TINVEST_SANDBOX_TOKEN`                                 | Live sandbox SDK; пусто → fixture                |
+| `TINVEST_BASE_URL`                                      | Только sandbox host для Admin                    |
+| `TINVEST_READ_ONLY_TOKEN` / `TINVEST_FULL_ACCESS_TOKEN` | Позже; не в browser                              |
 
 ### Локальный запуск
 
@@ -202,31 +202,31 @@ pnpm dev:workers              # all workers
 
 #### Приложения
 
-| App | Role |
-| --- | ---- |
-| `apps/api` | Fastify HTTP + Sandbox Admin + Live/market routes |
-| `apps/web` | React/Vite UI including `/admin/sandbox`, market, backtesting |
-| `apps/worker-execution` | Единственный writer команд брокера/sandbox |
-| `apps/worker-market-data` | Market data jobs / stream host path |
-| `apps/worker-strategy` | Strategy / Live-related worker path |
-| `apps/worker-fib-pivots` | Daily/weekly fib pivot compute + reconcile/backfill |
-| `apps/worker-backtest` | Backtest jobs + internal HTTP |
-| `apps/worker-notifier` | Telegram delivery (alerts/logs/errors) |
+| App                       | Role                                                          |
+| ------------------------- | ------------------------------------------------------------- |
+| `apps/api`                | Fastify HTTP + Sandbox Admin + Live/market routes             |
+| `apps/web`                | React/Vite UI including `/admin/sandbox`, market, backtesting |
+| `apps/worker-execution`   | Единственный writer команд брокера/sandbox                    |
+| `apps/worker-market-data` | Market data jobs / stream host path                           |
+| `apps/worker-strategy`    | Strategy / Live-related worker path                           |
+| `apps/worker-fib-pivots`  | Daily/weekly fib pivot compute + reconcile/backfill           |
+| `apps/worker-backtest`    | Backtest jobs + internal HTTP                                 |
+| `apps/worker-notifier`    | Telegram delivery (alerts/logs/errors)                        |
 
 #### Пакеты (выборочно)
 
-| Package | Role |
-| ------- | ---- |
-| `@moex/domain` | Zod-branded domain types |
-| `@moex/contracts` | Ports: providers/gateways, enqueue DTOs |
-| `@moex/decimal` | Decimal arithmetic helpers |
-| `@moex/config` | Env schema (`loadEnv`) |
-| `@moex/persistence` | SQL migrations, repos, outbox, audit |
-| `@moex/sandbox-management` | SandboxAccountService, sync, close preview, funding rules |
-| `@moex/broker-tinvest` | T‑Invest SDK adapters + sandbox-only client |
-| `@moex/marketdata` / `@moex/marketdata-moex-iss` | Spec versioning + MOEX ISS/AlgoPack path |
-| `@moex/live` | Out-of-process Live host + hub HTTP/SSE |
-| `@moex/risk-engine` / `@moex/execution` / `@moex/strategy-engine` / `@moex/backtest` / `@moex/indicators` | Milestone packages (stubs → early scaffolding) |
+| Package                                                                                                   | Role                                                      |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `@moex/domain`                                                                                            | Zod-branded domain types                                  |
+| `@moex/contracts`                                                                                         | Ports: providers/gateways, enqueue DTOs                   |
+| `@moex/decimal`                                                                                           | Decimal arithmetic helpers                                |
+| `@moex/config`                                                                                            | Env schema (`loadEnv`)                                    |
+| `@moex/persistence`                                                                                       | SQL migrations, repos, outbox, audit                      |
+| `@moex/sandbox-management`                                                                                | SandboxAccountService, sync, close preview, funding rules |
+| `@moex/broker-tinvest`                                                                                    | T‑Invest SDK adapters + sandbox-only client               |
+| `@moex/marketdata` / `@moex/marketdata-moex-iss`                                                          | Spec versioning + MOEX ISS/AlgoPack path                  |
+| `@moex/live`                                                                                              | Out-of-process Live host + hub HTTP/SSE                   |
+| `@moex/risk-engine` / `@moex/execution` / `@moex/strategy-engine` / `@moex/backtest` / `@moex/indicators` | Milestone packages (stubs → early scaffolding)            |
 
 ### Модель безопасности (кратко)
 
@@ -273,19 +273,19 @@ Trading financial markets involves risk of capital loss. Software is provided as
 
 ### What exists now
 
-| Area | State |
-| ---- | ----- |
-| Foundation (M0) | CI, Postgres, Zod domain, contracts, stub workers, Vite/React |
-| Providers (M1) | T‑Invest + MOEX ISS adapters, `HistoryImportService` (read-only) |
-| Sandbox Admin (E7A / M6) | Protected sandbox account CRUD via Admin API/UI |
-| Futures history coverage | Futures history import + coverage API/UI |
-| Realtime + Live Mode | Shared candle stream, LiveRuntime, alerts + TSE confirm → Telegram |
-| Workers | `worker-market-data`, `worker-strategy`, `worker-fib-pivots`, `worker-backtest`, `worker-notifier` |
-| Fibonacci pivots | Persistent daily/weekly levels + reconcile/backfill |
-| `@moex/live` | Out-of-process Live host + hub HTTP/SSE |
-| UI market | Market pages + visual regression (Playwright) |
-| TSE Phase 7 | Confirm path + `worker-backtest` / `/api/v1/backtests` / `/app/backtesting` |
-| ERRORS topic | Worker / pipeline wiring for Telegram **errors** |
+| Area                     | State                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| Foundation (M0)          | CI, Postgres, Zod domain, contracts, stub workers, Vite/React                                      |
+| Providers (M1)           | T‑Invest + MOEX ISS adapters, `HistoryImportService` (read-only)                                   |
+| Sandbox Admin (E7A / M6) | Protected sandbox account CRUD via Admin API/UI                                                    |
+| Futures history coverage | Futures history import + coverage API/UI                                                           |
+| Realtime + Live Mode     | Shared candle stream, LiveRuntime, alerts + TSE confirm → Telegram                                 |
+| Workers                  | `worker-market-data`, `worker-strategy`, `worker-fib-pivots`, `worker-backtest`, `worker-notifier` |
+| Fibonacci pivots         | Persistent daily/weekly levels + reconcile/backfill                                                |
+| `@moex/live`             | Out-of-process Live host + hub HTTP/SSE                                                            |
+| UI market                | Market pages + visual regression (Playwright)                                                      |
+| TSE Phase 7              | Confirm path + `worker-backtest` / `/api/v1/backtests` / `/app/backtesting`                        |
+| ERRORS topic             | Worker / pipeline wiring for Telegram **errors**                                                   |
 
 Authoritative DONE / TODO: [docs/STATUS.md](docs/STATUS.md).
 
@@ -314,21 +314,21 @@ Two lanes: **live alerts on the unclosed candle** (Telegram) and **confirmed ent
 6. **Telegram delivery.** `worker-notifier` (Grammy) delivers the queue into a forum: **alerts** / **logs** / **errors**. Live start/stop → logs; hard failures → errors. Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_TOPIC_ALERTS|LOGS|ERRORS`.
 7. **Ops.** Dashboard Live: Start / Stop / Sync / Refresh. `LIVE_CANDLE_STREAM_LOG=true` for lifecycle/candle logs.
 
-| Wired now | Deferred |
-| --------- | --------- |
-| Live alerts + TSE → notifications queue | Durable setup/alert store across restarts |
+| Wired now                                | Deferred                                               |
+| ---------------------------------------- | ------------------------------------------------------ |
+| Live alerts + TSE → notifications queue  | Durable setup/alert store across restarts              |
 | Grammy forum topics (alerts/logs/errors) | Full MTF context opposition / workers host / autostart |
-| Persisted fib pivots + best-effort VP | Equity curve UI / Postgres backtest repos |
+| Persisted fib pivots + best-effort VP    | Equity curve UI / Postgres backtest repos              |
 
 #### Live API
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| GET | `/api/v1/live` | LiveRuntime snapshot |
-| POST | `/api/v1/live/start` | Start Live |
-| POST | `/api/v1/live/stop` | Stop Live |
-| GET | `/api/v1/favorites` | Futures-only GetFavorites view |
-| POST | `/api/v1/favorites/sync` | Re-pull favorites + resync STRATEGY leases if running |
+| Method | Path                     | Notes                                                 |
+| ------ | ------------------------ | ----------------------------------------------------- |
+| GET    | `/api/v1/live`           | LiveRuntime snapshot                                  |
+| POST   | `/api/v1/live/start`     | Start Live                                            |
+| POST   | `/api/v1/live/stop`      | Stop Live                                             |
+| GET    | `/api/v1/favorites`      | Futures-only GetFavorites view                        |
+| POST   | `/api/v1/favorites/sync` | Re-pull favorites + resync STRATEGY leases if running |
 
 ### What works now (E7A Sandbox Admin)
 
@@ -349,21 +349,21 @@ You can run a protected **Sandbox Account Management** loop locally:
 
 #### Admin API (all require `Authorization: Bearer <ADMIN_API_TOKEN>`)
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| GET | `/api/v1/health` | Public liveness |
-| GET | `/api/v1/admin/sandbox/overview` | Host, counters, fund policy notes |
-| GET | `/api/v1/admin/sandbox/accounts` | Optional `?status=` |
-| GET | `/api/v1/admin/sandbox/accounts/:id` | Account + portfolio/positions/orders |
-| GET | `/api/v1/admin/sandbox/operations` | Sanitized errors |
-| GET | `/api/v1/admin/sandbox/operations/:id` | Polling target after POST |
-| GET | `/api/v1/admin/sandbox/accounts/:id/audit` | Append-only audit trail |
-| POST | `/api/v1/admin/sandbox/accounts` | Create (needs `Idempotency-Key`) → `202` |
-| POST | `/api/v1/admin/sandbox/sync` | Global sync → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/sync` | Account sync → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/fund` | RUB amount as decimal string → `202` |
-| POST | `/api/v1/admin/sandbox/accounts/:id/close/preview` | Open orders/positions snapshot |
-| POST | `/api/v1/admin/sandbox/accounts/:id/close` | Preview + confirmation → `202` |
+| Method | Path                                               | Notes                                    |
+| ------ | -------------------------------------------------- | ---------------------------------------- |
+| GET    | `/api/v1/health`                                   | Public liveness                          |
+| GET    | `/api/v1/admin/sandbox/overview`                   | Host, counters, fund policy notes        |
+| GET    | `/api/v1/admin/sandbox/accounts`                   | Optional `?status=`                      |
+| GET    | `/api/v1/admin/sandbox/accounts/:id`               | Account + portfolio/positions/orders     |
+| GET    | `/api/v1/admin/sandbox/operations`                 | Sanitized errors                         |
+| GET    | `/api/v1/admin/sandbox/operations/:id`             | Polling target after POST                |
+| GET    | `/api/v1/admin/sandbox/accounts/:id/audit`         | Append-only audit trail                  |
+| POST   | `/api/v1/admin/sandbox/accounts`                   | Create (needs `Idempotency-Key`) → `202` |
+| POST   | `/api/v1/admin/sandbox/sync`                       | Global sync → `202`                      |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/sync`          | Account sync → `202`                     |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/fund`          | RUB amount as decimal string → `202`     |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/close/preview` | Open orders/positions snapshot           |
+| POST   | `/api/v1/admin/sandbox/accounts/:id/close`         | Preview + confirmation → `202`           |
 
 Production T‑Invest base URL is refused for Sandbox Admin. Tokens never appear in API responses.
 
@@ -398,14 +398,14 @@ pnpm db:migrate
 
 Important env knobs (see `.env.example`):
 
-| Variable | Purpose |
-| -------- | ------- |
-| `DATABASE_URL` | Postgres connection |
-| `ADMIN_API_TOKEN` | Bearer token for Admin API/UI (empty = admin routes disabled) |
-| `SANDBOX_ADMIN_STORE` | `auto` (default) / `memory` / `postgres` |
-| `TINVEST_SANDBOX_TOKEN` | Live sandbox SDK; empty → fixture provider |
-| `TINVEST_BASE_URL` | Must stay on sandbox host for Admin |
-| `TINVEST_READ_ONLY_TOKEN` / `TINVEST_FULL_ACCESS_TOKEN` | Later milestones; never ship to browser |
+| Variable                                                | Purpose                                                       |
+| ------------------------------------------------------- | ------------------------------------------------------------- |
+| `DATABASE_URL`                                          | Postgres connection                                           |
+| `ADMIN_API_TOKEN`                                       | Bearer token for Admin API/UI (empty = admin routes disabled) |
+| `SANDBOX_ADMIN_STORE`                                   | `auto` (default) / `memory` / `postgres`                      |
+| `TINVEST_SANDBOX_TOKEN`                                 | Live sandbox SDK; empty → fixture provider                    |
+| `TINVEST_BASE_URL`                                      | Must stay on sandbox host for Admin                           |
+| `TINVEST_READ_ONLY_TOKEN` / `TINVEST_FULL_ACCESS_TOKEN` | Later milestones; never ship to browser                       |
 
 ### Run locally
 
@@ -465,31 +465,31 @@ Without `TINVEST_SANDBOX_TOKEN`, Admin uses an in-process **fixture** sandbox pr
 
 #### Apps
 
-| App | Role |
-| --- | ---- |
-| `apps/api` | Fastify HTTP + Sandbox Admin + Live/market routes |
-| `apps/web` | React/Vite UI including `/admin/sandbox`, market, backtesting |
-| `apps/worker-execution` | Intended sole writer for broker/sandbox commands |
-| `apps/worker-market-data` | Market data jobs / stream host path |
-| `apps/worker-strategy` | Strategy / Live-related worker path |
-| `apps/worker-fib-pivots` | Daily/weekly fib pivot compute + reconcile/backfill |
-| `apps/worker-backtest` | Backtest jobs + internal HTTP |
-| `apps/worker-notifier` | Telegram delivery (alerts/logs/errors) |
+| App                       | Role                                                          |
+| ------------------------- | ------------------------------------------------------------- |
+| `apps/api`                | Fastify HTTP + Sandbox Admin + Live/market routes             |
+| `apps/web`                | React/Vite UI including `/admin/sandbox`, market, backtesting |
+| `apps/worker-execution`   | Intended sole writer for broker/sandbox commands              |
+| `apps/worker-market-data` | Market data jobs / stream host path                           |
+| `apps/worker-strategy`    | Strategy / Live-related worker path                           |
+| `apps/worker-fib-pivots`  | Daily/weekly fib pivot compute + reconcile/backfill           |
+| `apps/worker-backtest`    | Backtest jobs + internal HTTP                                 |
+| `apps/worker-notifier`    | Telegram delivery (alerts/logs/errors)                        |
 
 #### Packages (selected)
 
-| Package | Role |
-| ------- | ---- |
-| `@moex/domain` | Zod-branded domain types |
-| `@moex/contracts` | Ports: providers/gateways, enqueue DTOs |
-| `@moex/decimal` | Decimal arithmetic helpers |
-| `@moex/config` | Env schema (`loadEnv`) |
-| `@moex/persistence` | SQL migrations, repos, outbox, audit |
-| `@moex/sandbox-management` | SandboxAccountService, sync, close preview, funding rules |
-| `@moex/broker-tinvest` | T‑Invest SDK adapters + sandbox-only client |
-| `@moex/marketdata` / `@moex/marketdata-moex-iss` | Spec versioning + MOEX ISS/AlgoPack path |
-| `@moex/live` | Out-of-process Live host + hub HTTP/SSE |
-| `@moex/risk-engine` / `@moex/execution` / `@moex/strategy-engine` / `@moex/backtest` / `@moex/indicators` | Milestone packages (stubs → early scaffolding) |
+| Package                                                                                                   | Role                                                      |
+| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `@moex/domain`                                                                                            | Zod-branded domain types                                  |
+| `@moex/contracts`                                                                                         | Ports: providers/gateways, enqueue DTOs                   |
+| `@moex/decimal`                                                                                           | Decimal arithmetic helpers                                |
+| `@moex/config`                                                                                            | Env schema (`loadEnv`)                                    |
+| `@moex/persistence`                                                                                       | SQL migrations, repos, outbox, audit                      |
+| `@moex/sandbox-management`                                                                                | SandboxAccountService, sync, close preview, funding rules |
+| `@moex/broker-tinvest`                                                                                    | T‑Invest SDK adapters + sandbox-only client               |
+| `@moex/marketdata` / `@moex/marketdata-moex-iss`                                                          | Spec versioning + MOEX ISS/AlgoPack path                  |
+| `@moex/live`                                                                                              | Out-of-process Live host + hub HTTP/SSE                   |
+| `@moex/risk-engine` / `@moex/execution` / `@moex/strategy-engine` / `@moex/backtest` / `@moex/indicators` | Milestone packages (stubs → early scaffolding)            |
 
 ### Safety model (short)
 

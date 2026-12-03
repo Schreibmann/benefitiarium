@@ -37,9 +37,9 @@ Dedicated list endpoint + chart UI selectors (category + instrument). Filtering 
 
 Query:
 
-| Param | Required | Values |
-| ---------- | -------- | ------------------------------------------------------ |
-| `category` | yes | `commodity` \ | `equity_index` \ | `currency` \ | `share` |
+| Param      | Required | Values        |
+| ---------- | -------- | ------------- |
+| `category` | yes      | `commodity` \ | `equity_index` \ | `currency` \ | `share` |
 
 Behavior:
 

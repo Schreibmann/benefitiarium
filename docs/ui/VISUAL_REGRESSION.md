@@ -8,9 +8,9 @@ Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visua
 
 ## Scope
 
-| Surface | Path | Themes | Viewport |
-| --------------------- | ------ | ------------- | -------- |
-| Landing | `/` | Dark + Light | 1440×900 |
+| Surface            | Path   | Themes       | Viewport |
+| ------------------ | ------ | ------------ | -------- |
+| Landing            | `/`    | Dark + Light | 1440×900 |
 | Dashboard overview | `/app` | Dark + Light | 1440×900 |
 
 Screenshots capture the first viewport (not full-page). Dashboard date is masked (changes daily). Live/favorites APIs are mocked to a stable STOPPED/empty state.

@@ -8,18 +8,18 @@ Primitives live in `apps/web/src/shared/ui` and use design tokens only (`html[da
 
 ## Components
 
-| Component | Purpose |
+| Component                                      | Purpose                                                     |
 | ---------------------------------------------- | ----------------------------------------------------------- |
-| `Button` | Primary / secondary / ghost / danger; button or `href` link |
-| `Badge` / `DemoDataBadge` | Status chips; explicit DEMO DATA marker |
-| `Card` / `CardHeader` / `CardBody` | Surface panels |
-| `EmptyState` | Title + reason + primary CTA |
-| `ErrorState` | Alert + optional retry action |
-| `LoadingState` / `LoadingSkeleton` / `Spinner` | Loading feedback; respects reduced motion |
-| `Input` / `FormField` | Labeled controls with hint/error |
-| `ConfirmDialog` | Accessible alertdialog (Esc, focus) |
-| `Table` / `NumericCell` | Semantic table + mono numeric cells |
-| `MarketStatusBadge` | REALTIME / DELAYED / STALE / OFFLINE / CONNECTING |
+| `Button`                                       | Primary / secondary / ghost / danger; button or `href` link |
+| `Badge` / `DemoDataBadge`                      | Status chips; explicit DEMO DATA marker                     |
+| `Card` / `CardHeader` / `CardBody`             | Surface panels                                              |
+| `EmptyState`                                   | Title + reason + primary CTA                                |
+| `ErrorState`                                   | Alert + optional retry action                               |
+| `LoadingState` / `LoadingSkeleton` / `Spinner` | Loading feedback; respects reduced motion                   |
+| `Input` / `FormField`                          | Labeled controls with hint/error                            |
+| `ConfirmDialog`                                | Accessible alertdialog (Esc, focus)                         |
+| `Table` / `NumericCell`                        | Semantic table + mono numeric cells                         |
+| `MarketStatusBadge`                            | REALTIME / DELAYED / STALE / OFFLINE / CONNECTING           |
 
 ## Rules
 

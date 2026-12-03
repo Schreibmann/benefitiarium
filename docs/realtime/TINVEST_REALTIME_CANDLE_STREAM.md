@@ -158,21 +158,21 @@ Use internal UUID `instrument_id` in domain/DB. T-Invest adapter maps `instrumen
 
 Documented `SubscriptionInterval` values:
 
-| SDK/API value | Interval | Recommended use |
+| SDK/API value                           | Interval | Recommended use                          |
 | --------------------------------------- | -------: | ---------------------------------------- |
-| `SUBSCRIPTION_INTERVAL_ONE_MINUTE` | 1m | Primary fast feed for intraday analytics |
-| `SUBSCRIPTION_INTERVAL_2_MIN` | 2m | Short-horizon strategies |
-| `SUBSCRIPTION_INTERVAL_3_MIN` | 3m | Short-horizon strategies |
-| `SUBSCRIPTION_INTERVAL_FIVE_MINUTES` | 5m | Primary intraday timeframe |
-| `SUBSCRIPTION_INTERVAL_10_MIN` | 10m | Intraday |
-| `SUBSCRIPTION_INTERVAL_FIFTEEN_MINUTES` | 15m | Intraday / swing context |
-| `SUBSCRIPTION_INTERVAL_30_MIN` | 30m | Senior intraday timeframe |
-| `SUBSCRIPTION_INTERVAL_ONE_HOUR` | 1h | Primary senior timeframe |
-| `SUBSCRIPTION_INTERVAL_2_HOUR` | 2h | Senior timeframe |
-| `SUBSCRIPTION_INTERVAL_4_HOUR` | 4h | Senior timeframe |
-| `SUBSCRIPTION_INTERVAL_ONE_DAY` | 1d | Daily context |
-| `SUBSCRIPTION_INTERVAL_WEEK` | 1w | Weekly context |
-| `SUBSCRIPTION_INTERVAL_MONTH` | 1M | Monthly context |
+| `SUBSCRIPTION_INTERVAL_ONE_MINUTE`      |       1m | Primary fast feed for intraday analytics |
+| `SUBSCRIPTION_INTERVAL_2_MIN`           |       2m | Short-horizon strategies                 |
+| `SUBSCRIPTION_INTERVAL_3_MIN`           |       3m | Short-horizon strategies                 |
+| `SUBSCRIPTION_INTERVAL_FIVE_MINUTES`    |       5m | Primary intraday timeframe               |
+| `SUBSCRIPTION_INTERVAL_10_MIN`          |      10m | Intraday                                 |
+| `SUBSCRIPTION_INTERVAL_FIFTEEN_MINUTES` |      15m | Intraday / swing context                 |
+| `SUBSCRIPTION_INTERVAL_30_MIN`          |      30m | Senior intraday timeframe                |
+| `SUBSCRIPTION_INTERVAL_ONE_HOUR`        |       1h | Primary senior timeframe                 |
+| `SUBSCRIPTION_INTERVAL_2_HOUR`          |       2h | Senior timeframe                         |
+| `SUBSCRIPTION_INTERVAL_4_HOUR`          |       4h | Senior timeframe                         |
+| `SUBSCRIPTION_INTERVAL_ONE_DAY`         |       1d | Daily context                            |
+| `SUBSCRIPTION_INTERVAL_WEEK`            |       1w | Weekly context                           |
+| `SUBSCRIPTION_INTERVAL_MONTH`           |       1M | Monthly context                          |
 
 Do not use `SUBSCRIPTION_INTERVAL_UNSPECIFIED`.
 
@@ -194,12 +194,12 @@ Load history via `GetCandles` / historical importer (BL-031); do not expect the 
 
 Send `subscribeCandlesRequest` to change candle subscription state with these fields:
 
-| Field | Purpose |
+| Field                | Purpose                                                              |
 | -------------------- | -------------------------------------------------------------------- |
 | `subscriptionAction` | `SUBSCRIPTION_ACTION_SUBSCRIBE` or `SUBSCRIPTION_ACTION_UNSUBSCRIBE` |
-| `instruments` | List of instruments and intervals |
-| `waitingClose` | Wait for interval close before emitting the candle |
-| `candleSourceType` | Candle source |
+| `instruments`        | List of instruments and intervals                                    |
+| `waitingClose`       | Wait for interval close before emitting the candle                   |
+| `candleSourceType`   | Candle source                                                        |
 
 Each `instruments` element contains:
 
@@ -216,10 +216,10 @@ Do not set deprecated `figi` when `instrumentId` is known.
 
 `waitingClose` sets candle delivery mode on the subscription request:
 
-| Value | Contract behavior | Use |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| `false` | Receive candle updates in realtime as the bar forms; a closing/correcting message may still arrive after the period ends | Live chart, intrabar analytics |
-| `true` | Wait for the interval to close before sending the candle | Close-based analytics when broker-side close wait is required |
+| Value   | Contract behavior                                                                                                        | Use                                                           |
+| ------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
+| `false` | Receive candle updates in realtime as the bar forms; a closing/correcting message may still arrive after the period ends | Live chart, intrabar analytics                                |
+| `true`  | Wait for the interval to close before sending the candle                                                                 | Close-based analytics when broker-side close wait is required |
 
 **Critical contract note:** stream `Candle` docs omit `is_complete`. `HistoricCandle` from unary `GetCandles` has it. Do not use `if (streamCandle.isComplete)` or assume the field on stream payload.
 
@@ -274,17 +274,17 @@ A subscription is active only when `SUBSCRIPTION_STATUS_SUCCESS`. A successful `
 
 Handle statuses:
 
-| Status | Application behavior |
+| Status                           | Application behavior                                                                    |
 | -------------------------------- | --------------------------------------------------------------------------------------- |
-| `SUCCESS` | Persist confirmed active subscription |
-| `INSTRUMENT_NOT_FOUND` | Reject that instrument; verify UID/class code |
-| `SUBSCRIPTION_ACTION_IS_INVALID` | Client/contract error; do not auto-retry |
-| `INTERVAL_IS_INVALID` | Fix interval configuration |
-| `LIMIT_IS_EXCEEDED` | Rebalance subscriptions across stream connections within limits; avoid reconnect storms |
-| `INTERNAL_ERROR` | Limited retry with backoff; log correlation/tracking ID |
-| `TOO_MANY_REQUESTS` | Apply rate limit and defer retry |
-| `SUBSCRIPTION_NOT_FOUND` | On unsubscribe verify local registry and actual subscriptions |
-| `SOURCE_IS_INVALID` | Verify generated enum and source mapping |
+| `SUCCESS`                        | Persist confirmed active subscription                                                   |
+| `INSTRUMENT_NOT_FOUND`           | Reject that instrument; verify UID/class code                                           |
+| `SUBSCRIPTION_ACTION_IS_INVALID` | Client/contract error; do not auto-retry                                                |
+| `INTERVAL_IS_INVALID`            | Fix interval configuration                                                              |
+| `LIMIT_IS_EXCEEDED`              | Rebalance subscriptions across stream connections within limits; avoid reconnect storms |
+| `INTERNAL_ERROR`                 | Limited retry with backoff; log correlation/tracking ID                                 |
+| `TOO_MANY_REQUESTS`              | Apply rate limit and defer retry                                                        |
+| `SUBSCRIPTION_NOT_FOUND`         | On unsubscribe verify local registry and actual subscriptions                           |
+| `SOURCE_IS_INVALID`              | Verify generated enum and source mapping                                                |
 
 Map statuses to an internal enum; do not expose SDK enums into the domain layer.
 
@@ -393,20 +393,20 @@ The official schema distinguishes:
 
 #### Stream `Candle` fields
 
-| Field | Type / value | Handling |
+| Field                          | Type / value           | Handling                                            |
 | ------------------------------ | ---------------------- | --------------------------------------------------- |
-| `figi` | string, legacy ID | Do not use as primary ID |
-| `instrument_uid` | string | Map to internal instrument ID |
-| `ticker` | string | Diagnostics / display |
-| `class_code` | string | Required metadata for ambiguous tickers and futures |
-| `interval` | `SubscriptionInterval` | Map to internal interval |
-| `open`, `high`, `low`, `close` | `Quotation` | Decimal string / Decimal |
-| `volume` | `int64` | Volume in lots; safe bigint/string representation |
-| `time` | `Timestamp` | Interval start in UTC |
-| `last_trade_ts` | `Timestamp` | Last trade time in the candle, UTC |
-| `volume_buy` | `int64` | Buy volume when present |
-| `volume_sell` | `int64` | Sell volume when present |
-| `candle_source_type` | enum | Preserve source |
+| `figi`                         | string, legacy ID      | Do not use as primary ID                            |
+| `instrument_uid`               | string                 | Map to internal instrument ID                       |
+| `ticker`                       | string                 | Diagnostics / display                               |
+| `class_code`                   | string                 | Required metadata for ambiguous tickers and futures |
+| `interval`                     | `SubscriptionInterval` | Map to internal interval                            |
+| `open`, `high`, `low`, `close` | `Quotation`            | Decimal string / Decimal                            |
+| `volume`                       | `int64`                | Volume in lots; safe bigint/string representation   |
+| `time`                         | `Timestamp`            | Interval start in UTC                               |
+| `last_trade_ts`                | `Timestamp`            | Last trade time in the candle, UTC                  |
+| `volume_buy`                   | `int64`                | Buy volume when present                             |
+| `volume_sell`                  | `int64`                | Sell volume when present                            |
+| `candle_source_type`           | enum                   | Preserve source                                     |
 
 Documented stream `Candle` schema has **no `is_complete`**. Do not add it to raw provider DTOs or expect it from the SDK.
 
@@ -546,8 +546,7 @@ Late corrections remain possible. Therefore:
 Instead of provider `is_complete` use:
 
 ```ts
-type RealtimeBarState =
-  | 'CLOSE_EMITTED' // waitingClose=true
+type RealtimeBarState = 'CLOSE_EMITTED'; // waitingClose=true
 
 interface CandleStreamMetadata {
   deliveryMode: 'LIVE_UPDATES' | 'WAITING_CLOSE';
@@ -652,13 +651,13 @@ Do not mark a subscription active from a DB row alone.
 
 Per T-Invest API limits page as of alignment date:
 
-| Limit | Value | Platform response |
+| Limit                                          |                                  Value | Platform response                                                                                  |
 | ---------------------------------------------- | -------------------------------------: | -------------------------------------------------------------------------------------------------- |
-| Active quote Market Data stream connections | 32 | Connection limit, not instrument count; keep a small pool of shared connections |
+| Active quote Market Data stream connections    |                                     32 | Connection limit, not instrument count; keep a small pool of shared connections                    |
 | Simultaneous subscriptions on one quote stream | 300 total candles + orderbook + trades | One ticker + one interval = one provider candle subscription; capacity accounting before subscribe |
-| Subscription requests | 100 per minute | Batch, debounce, token bucket/rate limiter |
-| Candle update delivery rate | ~100 ms per subscription | Do not expect tick frequency from candle stream |
-| Ping delay | 5 000–180 000 ms, default 120 000 ms | Use ping for stream health, not market freshness |
+| Subscription requests                          |                         100 per minute | Batch, debounce, token bucket/rate limiter                                                         |
+| Candle update delivery rate                    |               ~100 ms per subscription | Do not expect tick frequency from candle stream                                                    |
+| Ping delay                                     |   5 000–180 000 ms, default 120 000 ms | Use ping for stream health, not market freshness                                                   |
 
 Info trading-status subscription is outside the 300 subscription cap but is not unlimited under all other limits.
 
@@ -1073,15 +1072,15 @@ interface ClientCandleEvent<T> {
 
 Button state must not rely on local `isLive` alone. Use confirmed server subscription state.
 
-| State | Button label | Behavior |
+| State                     | Button label                   | Behavior                                                           |
 | ------------------------- | ------------------------------ | ------------------------------------------------------------------ |
-| `INACTIVE` | Start realtime | Subscribe available |
-| `PENDING` / `SUBSCRIBING` | Connecting… | Button disabled; spinner; repeat click does not create new request |
-| `ACTIVE` | Stop realtime + LIVE indicator | Receive candle events and update chart |
-| `DEGRADED` | Reconnecting… / warning | Show stale/degraded and last event time |
-| `REJECTED` | Retry or Start realtime | Show clear reason; do not hide error |
-| `UNSUBSCRIBING` | Stopping… | Do not send duplicate commands |
-| `INACTIVE` after stop | Start realtime | Keep chart and history; stop only live updates |
+| `INACTIVE`                | Start realtime                 | Subscribe available                                                |
+| `PENDING` / `SUBSCRIBING` | Connecting…                    | Button disabled; spinner; repeat click does not create new request |
+| `ACTIVE`                  | Stop realtime + LIVE indicator | Receive candle events and update chart                             |
+| `DEGRADED`                | Reconnecting… / warning        | Show stale/degraded and last event time                            |
+| `REJECTED`                | Retry or Start realtime        | Show clear reason; do not hide error                               |
+| `UNSUBSCRIBING`           | Stopping…                      | Do not send duplicate commands                                     |
+| `INACTIVE` after stop     | Start realtime                 | Keep chart and history; stop only live updates                     |
 
 Required UI elements:
 
@@ -1247,22 +1246,22 @@ Do not use synthetic continuous futures as provider `instrument_id` automaticall
 
 Minimum metrics:
 
-| Metric | Purpose |
+| Metric                                            | Purpose                            |
 | ------------------------------------------------- | ---------------------------------- |
-| `marketdata_stream_connected` | Stream shard state |
-| `marketdata_stream_reconnect_total` | Reconnect count |
-| `marketdata_stream_last_message_age_seconds` | Last message age |
-| `marketdata_stream_events_total{type}` | Incoming event count |
-| `marketdata_candle_updates_total{interval}` | Candle update count |
-| `marketdata_candle_close_emitted_total{interval}` | Candles from `waitingClose=true` |
-| `marketdata_candle_finalized_total{interval}` | Bars finalized by local scheduler |
-| `marketdata_candle_corrections_total` | Closed bar correction count |
-| `marketdata_subscription_active{type}` | Active provider subscription count |
-| `marketdata_subscription_rejected_total{reason}` | Subscribe acknowledgement errors |
-| `marketdata_queue_depth` | Queue backlog |
-| `marketdata_persist_latency_seconds` | Persist latency |
-| `marketdata_strategy_event_lag_seconds` | Candle-to-strategy lag |
-| `marketdata_backfill_total{status}` | Gap recovery outcome |
+| `marketdata_stream_connected`                     | Stream shard state                 |
+| `marketdata_stream_reconnect_total`               | Reconnect count                    |
+| `marketdata_stream_last_message_age_seconds`      | Last message age                   |
+| `marketdata_stream_events_total{type}`            | Incoming event count               |
+| `marketdata_candle_updates_total{interval}`       | Candle update count                |
+| `marketdata_candle_close_emitted_total{interval}` | Candles from `waitingClose=true`   |
+| `marketdata_candle_finalized_total{interval}`     | Bars finalized by local scheduler  |
+| `marketdata_candle_corrections_total`             | Closed bar correction count        |
+| `marketdata_subscription_active{type}`            | Active provider subscription count |
+| `marketdata_subscription_rejected_total{reason}`  | Subscribe acknowledgement errors   |
+| `marketdata_queue_depth`                          | Queue backlog                      |
+| `marketdata_persist_latency_seconds`              | Persist latency                    |
+| `marketdata_strategy_event_lag_seconds`           | Candle-to-strategy lag             |
+| `marketdata_backfill_total{status}`               | Gap recovery outcome               |
 
 Per-event logs are optional. Prefer counters, histograms, sampled debug logs, and structured error logs.
 
@@ -1272,21 +1271,21 @@ Logs must include instrument ID, interval, stream shard, subscription ID, tracki
 
 ## 16. Errors and recovery matrix
 
-| Scenario | Response |
+| Scenario                          | Response                                                             |
 | --------------------------------- | -------------------------------------------------------------------- |
-| Invalid token / `UNAUTHENTICATED` | Stop retry loop; credential alert |
-| Permission denied | Mark credential/scope problem; no infinite retry |
-| Instrument not found | Reject that subscription; verify mapping/UID |
-| Invalid interval | Fix configuration; contract test |
-| Limit exceeded | Capacity rebalance / shard policy |
-| Too many requests | Rate limiter + backoff |
-| Network timeout / stream complete | Reconnect coordinator + restore desired subscriptions + backfill |
-| DB unavailable | Bounded queue; go DEGRADED; do not report strategy healthy |
-| Queue full | Alert + recovery; no silent drop |
-| Duplicate candle event | Idempotent upsert; no duplicate signal |
-| Late candle correction | Increment revision; correction event; no duplicate order |
-| No trades in interval | Do not generate artificial candle; assess session/data health |
-| Market closed / clearing | OUT_OF_SESSION per schedule/status; do not treat as automatic outage |
+| Invalid token / `UNAUTHENTICATED` | Stop retry loop; credential alert                                    |
+| Permission denied                 | Mark credential/scope problem; no infinite retry                     |
+| Instrument not found              | Reject that subscription; verify mapping/UID                         |
+| Invalid interval                  | Fix configuration; contract test                                     |
+| Limit exceeded                    | Capacity rebalance / shard policy                                    |
+| Too many requests                 | Rate limiter + backoff                                               |
+| Network timeout / stream complete | Reconnect coordinator + restore desired subscriptions + backfill     |
+| DB unavailable                    | Bounded queue; go DEGRADED; do not report strategy healthy           |
+| Queue full                        | Alert + recovery; no silent drop                                     |
+| Duplicate candle event            | Idempotent upsert; no duplicate signal                               |
+| Late candle correction            | Increment revision; correction event; no duplicate order             |
+| No trades in interval             | Do not generate artificial candle; assess session/data health        |
+| Market closed / clearing          | OUT_OF_SESSION per schedule/status; do not treat as automatic outage |
 
 ---
 
@@ -1304,17 +1303,17 @@ Tasks:
 1. `@ttech-pub/invest-sdk-node`, `@ttech-pub/invest-core`, `@ttech-pub/grpc-node-client`.
 2. Node runtime/peer dependencies.
 
-12. Pin `@ttech-pub/invest-sdk-node`, `@ttech-pub/invest-core`, `@ttech-pub/grpc-node-client` versions.
-13. Verify Node runtime/peer dependencies.
-14. Create Node SDK client with token from env.
-15. Subscribe to candles for one equity and one futures UID.
-16. Exercise `1m`, `5m`, `1h`.
-17. Receive `subscribeCandlesResponse`, verify `SUCCESS`.
-18. Receive stream `Candle` events; verify OHLCV, `time`, `lastTradeTs`, source, UTC timestamps; confirm stream DTO has no `isComplete`. Separately verify `HistoricCandle.isComplete` via `GetCandles`.
-19. Verify exchange candle source enum.
-20. Verify unsubscribe.
-21. Verify how SDK sends further client messages on an open bidi stream; if high-level API cannot, verify low-level grpc client.
-22. Verify graceful shutdown and reconnect.
+3. Pin `@ttech-pub/invest-sdk-node`, `@ttech-pub/invest-core`, `@ttech-pub/grpc-node-client` versions.
+4. Verify Node runtime/peer dependencies.
+5. Create Node SDK client with token from env.
+6. Subscribe to candles for one equity and one futures UID.
+7. Exercise `1m`, `5m`, `1h`.
+8. Receive `subscribeCandlesResponse`, verify `SUCCESS`.
+9. Receive stream `Candle` events; verify OHLCV, `time`, `lastTradeTs`, source, UTC timestamps; confirm stream DTO has no `isComplete`. Separately verify `HistoricCandle.isComplete` via `GetCandles`.
+10. Verify exchange candle source enum.
+11. Verify unsubscribe.
+12. Verify how SDK sends further client messages on an open bidi stream; if high-level API cannot, verify low-level grpc client.
+13. Verify graceful shutdown and reconnect.
 
 **Acceptance:** script reliably subscribes/unsubscribes; version/enum/shape/real behavior documented; credentials not in logs/repo.
 
@@ -1480,7 +1479,7 @@ Tasks:
 ### Integration tests with mocked stream
 
 - successful subscribe ack;
-one instrument rejected, others success;
+  one instrument rejected, others success;
 - 429 / TOO_MANY_REQUESTS;
 - limit exceeded;
 - duplicate candle;
@@ -1489,8 +1488,8 @@ one instrument rejected, others success;
 - disconnect → reconnect → restore subscriptions;
 - reconnect → historical backfill;
 - shutdown Observable/stream / shutdown closes Observable/stream;
-two consumer demands share one provider subscription;
-browser has no access to provider token.
+  two consumer demands share one provider subscription;
+  browser has no access to provider token.
 
 ### Frontend / WebSocket client-subscription tests
 
@@ -1558,27 +1557,27 @@ Before DoD, chart feed display in development is allowed but must not be the sol
 
 ## 20. Recommended MVP defaults
 
-| Parameter | Value |
+| Parameter              | Value                                                                                                    |
 | ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| Provider | `t-invest` |
-| Runtime | Node.js worker |
-| SDK | `@ttech-pub/invest-sdk-node` |
-| Stream | `MarketDataStream` bidirectional |
-| ID | `instrument_uid` |
-| Candle source | `CANDLE_SOURCE_EXCHANGE` |
-| Fast interval | `1m` |
-| Main intraday interval | `5m` |
-| Context interval | `1h` (on demand only) |
-| `waitingClose` | `false` for live chart feed; Strategy Worker uses `waitingClose=true` or server calendar/grace finalizer |
-| Storage | PostgreSQL `candles` upsert |
-| Event distribution | internal queue / outbox, then Strategy Worker + WS gateway |
-| Browser access | internal API/WebSocket only; subscribe on explicit button click |
-| UI demand | ephemeral `CHART` lease; clean-close + configurable TTL cleanup |
-| Client transport | one multiplexed internal WebSocket per app session (not per chart) |
-| Reconnect | exponential backoff + jitter |
-| Recovery | resubscribe + `GetCandles` overlap backfill |
-| Signal default | `ON_CANDLE_CLOSE` |
-| Intrabar trading | disabled by default |
+| Provider               | `t-invest`                                                                                               |
+| Runtime                | Node.js worker                                                                                           |
+| SDK                    | `@ttech-pub/invest-sdk-node`                                                                             |
+| Stream                 | `MarketDataStream` bidirectional                                                                         |
+| ID                     | `instrument_uid`                                                                                         |
+| Candle source          | `CANDLE_SOURCE_EXCHANGE`                                                                                 |
+| Fast interval          | `1m`                                                                                                     |
+| Main intraday interval | `5m`                                                                                                     |
+| Context interval       | `1h` (on demand only)                                                                                    |
+| `waitingClose`         | `false` for live chart feed; Strategy Worker uses `waitingClose=true` or server calendar/grace finalizer |
+| Storage                | PostgreSQL `candles` upsert                                                                              |
+| Event distribution     | internal queue / outbox, then Strategy Worker + WS gateway                                               |
+| Browser access         | internal API/WebSocket only; subscribe on explicit button click                                          |
+| UI demand              | ephemeral `CHART` lease; clean-close + configurable TTL cleanup                                          |
+| Client transport       | one multiplexed internal WebSocket per app session (not per chart)                                       |
+| Reconnect              | exponential backoff + jitter                                                                             |
+| Recovery               | resubscribe + `GetCandles` overlap backfill                                                              |
+| Signal default         | `ON_CANDLE_CLOSE`                                                                                        |
+| Intrabar trading       | disabled by default                                                                                      |
 
 Values above are project defaults, not universal API limits. Intervals/instruments enable only when a consumer exists and subscription capacity is available.
 
