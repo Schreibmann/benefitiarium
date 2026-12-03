@@ -70,4 +70,33 @@ describe('createInternalBacktestServer', () => {
     const getResponse = await fetch(`${base}${INTERNAL_BACKTEST_PREFIX}/runs/${summaryRecord.id}`);
     expect(getResponse.status).toBe(200);
   });
+
+  it('rejects invalid events without leaking exception details', async () => {
+    const store = createMemoryBacktestRunStore();
+    const server = createInternalBacktestServer(store);
+    servers.push(server);
+    await server.listen(0, '127.0.0.1');
+    const address = server.server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('expected TCP address');
+    }
+    const base = `http://127.0.0.1:${address.port}`;
+
+    const response = await fetch(`${base}${INTERNAL_BACKTEST_PREFIX}/runs`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        strategyName: 'Breakout A',
+        ticker: 'SBER',
+        timeframe: '15m',
+        events: [{ not: 'a valid engine event' }],
+      }),
+    });
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body).toEqual({
+      error: 'INVALID_EVENTS',
+      message: 'events payload is invalid',
+    });
+  });
 });

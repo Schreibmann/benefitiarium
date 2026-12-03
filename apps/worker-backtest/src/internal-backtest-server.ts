@@ -121,10 +121,11 @@ export function createInternalBacktestServer(store: BacktestRunStore): InternalB
         let events: EngineMarketEvent[];
         try {
           events = parseEngineMarketEvents(body.events);
-        } catch (error: unknown) {
+        } catch {
+          // Do not echo exception text to clients (CodeQL: stack-trace exposure).
           sendJson(res, 400, {
             error: 'INVALID_EVENTS',
-            message: error instanceof Error ? error.message : String(error),
+            message: 'events payload is invalid',
           });
           return;
         }
@@ -153,10 +154,11 @@ export function createInternalBacktestServer(store: BacktestRunStore): InternalB
       }
 
       sendJson(res, 404, { error: 'NOT_FOUND' });
-    } catch (error: unknown) {
+    } catch {
+      // Do not echo exception text to clients (CodeQL: stack-trace exposure).
       sendJson(res, 500, {
         error: 'BACKTEST_FAILED',
-        message: error instanceof Error ? error.message : String(error),
+        message: 'backtest request failed',
       });
     }
   }
