@@ -29,6 +29,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@moex/backtest':
+        specifier: workspace:*
+        version: link:../../packages/backtest
       '@moex/broker-tinvest':
         specifier: workspace:*
         version: link:../../packages/broker-tinvest
@@ -115,12 +118,18 @@ importers:
 
   apps/worker-backtest:
     dependencies:
+      '@moex/backtest':
+        specifier: workspace:*
+        version: link:../../packages/backtest
       '@moex/config':
         specifier: workspace:*
         version: link:../../packages/config
       '@moex/observability':
         specifier: workspace:*
         version: link:../../packages/observability
+      '@moex/strategy-engine':
+        specifier: workspace:*
+        version: link:../../packages/strategy-engine
     devDependencies:
       tsx:
         specifier: ^4.20.6
@@ -239,7 +248,14 @@ importers:
         specifier: ^4.20.6
         version: 4.23.15
 
-  packages/backtest: {}
+  packages/backtest:
+    dependencies:
+      '@moex/domain':
+        specifier: workspace:*
+        version: link:../domain
+      '@moex/strategy-engine':
+        specifier: workspace:*
+        version: link:../strategy-engine
 
   packages/broker-tinvest:
     dependencies:

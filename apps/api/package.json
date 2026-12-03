@@ -12,6 +12,7 @@
     "start": "node dist/index.js"
   },
   "dependencies": {
+    "@moex/backtest": "workspace:*",
     "@moex/broker-tinvest": "workspace:*",
     "@moex/config": "workspace:*",
     "@moex/contracts": "workspace:*",

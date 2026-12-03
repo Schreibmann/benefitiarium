@@ -3,6 +3,7 @@ import type { ChartMarketDataDeps, LiveRuntime } from '@moex/live';
 import type { FavoritesRepository, TelegramTopicPublisher } from '@moex/persistence';
 import Fastify from 'fastify';
 import { registerSandboxAdminRoutes, type SandboxAdminRouteDeps } from './admin/sandbox-routes.js';
+import { type BacktestRouteDeps, registerBacktestRoutes } from './backtest/backtest-routes.js';
 import { registerLiveRoutes } from './live/live-routes.js';
 import type { ChartLiveGateway } from './market/chart-live-gateway.js';
 import { registerMarketRoutes } from './market/market-routes.js';
@@ -16,6 +17,8 @@ export type CreateAppOptions = {
   favorites?: FavoritesRepository;
   /** Platform ERRORS/LOGS Telegram topic publisher (optional). */
   topics?: TelegramTopicPublisher;
+  /** In-process Phase 7 backtest store (optional). */
+  backtest?: BacktestRouteDeps;
 };
 
 function readErrorStatusCode(error: unknown): number {
@@ -83,6 +86,10 @@ export async function createApp(options: CreateAppOptions) {
       favorites: options.favorites,
       ...(options.marketData !== undefined ? { marketData: options.marketData.marketData } : {}),
     });
+  }
+
+  if (options.backtest !== undefined) {
+    await registerBacktestRoutes(app, options.backtest);
   }
 
   return app;

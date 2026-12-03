@@ -21,6 +21,20 @@ const runA: BacktestRunSummary = {
   createdAtIso: '2026-11-11T10:00:00.000Z',
   progressPercent: 100,
   metricsAvailable: true,
+  metrics: {
+    totalReturn: '0',
+    maxDrawdown: 0,
+    sharpe: null,
+    trades: 0,
+    winRate: null,
+    profitFactor: null,
+    netProfit: '0',
+    feesPaid: '0',
+    slippagePaid: '0',
+    totalCosts: '0',
+    smallSample: true,
+    reproducibleHash: 'abc',
+  },
 };
 
 const runB: BacktestRunSummary = {
@@ -34,6 +48,7 @@ const runB: BacktestRunSummary = {
   createdAtIso: '2026-11-11T11:00:00.000Z',
   progressPercent: 42,
   metricsAvailable: false,
+  metrics: null,
 };
 
 describe('backtest-types', () => {

@@ -1,11 +1,13 @@
-import { type FormEvent, useId, useState } from 'react';
+import { type FormEvent, useEffect, useId, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge.js';
 import { Button } from '../../shared/ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../shared/ui/Card.js';
 import { EmptyState } from '../../shared/ui/EmptyState.js';
 import { FormField, Input } from '../../shared/ui/Input.js';
+import { createBacktestApiClient } from './backtest-api-client.js';
 import {
   type BacktestFilters,
+  type BacktestMetricsSnapshot,
   type BacktestParams,
   type BacktestRunSummary,
   backtestStatusLabel,
@@ -20,6 +22,10 @@ import './backtesting-page.css';
 
 type Props = {
   runs?: readonly BacktestRunSummary[];
+  /** Injected for tests; defaults to real API client. */
+  api?: ReturnType<typeof createBacktestApiClient>;
+  /** When true, skip automatic list fetch (tests / storybook). */
+  disableAutoLoad?: boolean;
 };
 
 const TIMEFRAME_OPTIONS = ['1m', '5m', '15m', '1h', '1d'];
@@ -32,8 +38,6 @@ const STATUS_OPTIONS: Array<BacktestFilters['status']> = [
   'cancelled',
 ];
 const COMPARE_LIMIT = 2;
-
-const METRIC_SLOTS = ['Total return', 'Max drawdown', 'Sharpe', 'Trades'];
 
 function formatCreatedAt(iso: string): string {
   return new Intl.DateTimeFormat('ru-RU', {
@@ -92,6 +96,26 @@ function RunListRow(props: {
   );
 }
 
+function metricSlots(metrics: BacktestMetricsSnapshot | null | undefined): Array<{
+  label: string;
+  value: string;
+}> {
+  if (metrics === null || metrics === undefined) {
+    return [
+      { label: 'Total return', value: 'Нет данных' },
+      { label: 'Max drawdown', value: 'Нет данных' },
+      { label: 'Sharpe', value: 'Нет данных' },
+      { label: 'Trades', value: 'Нет данных' },
+    ];
+  }
+  return [
+    { label: 'Total return', value: metrics.totalReturn },
+    { label: 'Max drawdown', value: String(metrics.maxDrawdown) },
+    { label: 'Sharpe', value: 'n/a' },
+    { label: 'Trades', value: String(metrics.trades) },
+  ];
+}
+
 function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: number }) {
   if (props.item === null) {
     return (
@@ -105,6 +129,7 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
   const item = props.item;
   const progressWidth =
     item.progressPercent === null ? '0%' : `${Math.max(0, Math.min(100, item.progressPercent))}%`;
+  const slots = metricSlots(item.metricsAvailable ? item.metrics : null);
 
   return (
     <div className="backtesting-page__progress">
@@ -132,22 +157,28 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
         <p className="backtesting-page__note">
           {item.progressPercent === null
             ? 'Прогресс недоступен — прогон ещё не стартовал на worker-backtest.'
-            : `Локальная разметка прогресса: ${item.progressPercent}%.`}
+            : `Прогресс: ${item.progressPercent}%.`}
         </p>
       </div>
 
       <div>
-        <p className="backtesting-page__meta">Метрики</p>
+        <p className="backtesting-page__meta">Метрики (Phase 7)</p>
         <div className="backtesting-page__metrics">
-          {METRIC_SLOTS.map((label) => (
-            <article key={label} className="backtesting-page__metric">
-              <p className="backtesting-page__metric-label">{label}</p>
-              <p className="backtesting-page__metric-value">
-                {item.metricsAvailable ? 'Ожидает API' : 'Нет данных'}
-              </p>
+          {slots.map((slot) => (
+            <article key={slot.label} className="backtesting-page__metric">
+              <p className="backtesting-page__metric-label">{slot.label}</p>
+              <p className="backtesting-page__metric-value">{slot.value}</p>
             </article>
           ))}
         </div>
+        {item.metrics?.smallSample === true ? (
+          <p className="backtesting-page__note">
+            Малая выборка — не интерпретировать как устойчивость.
+          </p>
+        ) : null}
+        {item.reportHash !== null && item.reportHash !== undefined ? (
+          <p className="backtesting-page__note">Report hash: {item.reportHash.slice(0, 12)}…</p>
+        ) : null}
       </div>
 
       <div>
@@ -155,7 +186,7 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
         <div className="backtesting-page__equity">
           <EmptyState
             title="График equity пуст"
-            description="Кривая капитала появится после успешного прогона. DEMO DATA не подмешивается."
+            description="Кривая капитала появится после отдельного UI-этапа. DEMO DATA не подмешивается."
           />
         </div>
       </div>
@@ -169,7 +200,10 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
 }
 
 export function BacktestingPage(props: Props) {
-  const runs = props.runs ?? [];
+  const api = props.api ?? createBacktestApiClient();
+  const [runs, setRuns] = useState<BacktestRunSummary[]>(() =>
+    props.runs === undefined ? [] : [...props.runs],
+  );
   const [params, setParams] = useState<BacktestParams>(() => createDefaultBacktestParams());
   const [filters, setFilters] = useState<BacktestFilters>(() => createDefaultBacktestFilters());
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -180,6 +214,7 @@ export function BacktestingPage(props: Props) {
     range?: string;
   }>({});
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const strategyId = useId();
   const tickerId = useId();
@@ -190,6 +225,32 @@ export function BacktestingPage(props: Props) {
   const strategyFilterId = useId();
   const tickerFilterId = useId();
   const statusFilterId = useId();
+
+  useEffect(() => {
+    if (props.disableAutoLoad === true || props.runs !== undefined) {
+      return;
+    }
+    let cancelled = false;
+    void api
+      .listRuns()
+      .then((items) => {
+        if (!cancelled) {
+          setRuns(items);
+        }
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) {
+          setSubmitMessage(
+            error instanceof Error
+              ? `Не удалось загрузить прогоны: ${error.message}`
+              : 'Не удалось загрузить прогоны',
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, props.disableAutoLoad, props.runs]);
 
   const visible = filterBacktestRuns(runs, filters);
   const selected =
@@ -218,9 +279,36 @@ export function BacktestingPage(props: Props) {
       setSubmitMessage(null);
       return;
     }
-    setSubmitMessage(
-      'Параметры проверены локально. Запуск на worker-backtest появится после API — список прогонов не заполняется выдуманными результатами.',
-    );
+    setSubmitting(true);
+    setSubmitMessage(null);
+    void api
+      .createRun({
+        strategyName: params.strategyName.trim(),
+        ticker: params.ticker.trim(),
+        timeframe: params.timeframe,
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+        ...(params.initialCash.trim().length === 0
+          ? {}
+          : { initialCash: params.initialCash.trim() }),
+      })
+      .then((created) => {
+        setRuns((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+        setSelectedId(created.id);
+        setSubmitMessage(
+          created.metrics?.trades === 0
+            ? 'Прогон Phase 7 создан (пустой dataset / noop hooks). Метрики реальные, без DEMO PnL — подключите события стратегии для сделок.'
+            : 'Прогон Phase 7 завершён; метрики из evaluation report.',
+        );
+      })
+      .catch((error: unknown) => {
+        setSubmitMessage(
+          error instanceof Error ? error.message : 'Не удалось создать backtest run',
+        );
+      })
+      .finally(() => {
+        setSubmitting(false);
+      });
   }
 
   return (
@@ -340,8 +428,8 @@ export function BacktestingPage(props: Props) {
               </FormField>
             </div>
             <div className="backtesting-page__actions">
-              <Button type="submit" size="sm">
-                Проверить параметры
+              <Button type="submit" size="sm" disabled={submitting}>
+                {submitting ? 'Запуск…' : 'Запустить Phase 7'}
               </Button>
               <Button href="/app/strategies" variant="ghost" size="sm">
                 Выбрать стратегию
@@ -412,7 +500,7 @@ export function BacktestingPage(props: Props) {
             {visible.length === 0 ? (
               <EmptyState
                 title="Нет прогонов backtest"
-                description="История запусков появится после worker-backtest. Сравнение и метрики остаются пустыми — без DEMO DATA."
+                description="Запустите Phase 7 выше (API / worker-backtest). Список не заполняется DEMO DATA."
                 action={<Button href="/app/strategies">Открыть стратегии</Button>}
               />
             ) : (
