@@ -1,17 +1,14 @@
-# Accessibility pass (UI-016) / A11y-проход (UI-016)
+# Accessibility pass (UI-016)
 
-**RU.** **Дата:** 2026-11-11  
-**EN.** **Date:** 2026-11-11
+**Date:** 2026-11-11
 
-**RU.** **Ветка:** `cursor/ui-016-a11y-pass`  
-**EN.** **Branch:** `cursor/ui-016-a11y-pass`
+**Branch:** `cursor/ui-016-a11y-pass`
 
-**RU.** Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visual_concept.md) §12.6.  
-**EN.** Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visual_concept.md) §12.6.
+Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visual_concept.md) §12.6.
 
-## Checklist / Чеклист
+## Checklist
 
-| Criterion / Критерий      | Status | Notes / Примечания                                                                 |
+| Criterion                 | Status | Notes                                                                              |
 | ------------------------- | ------ | ---------------------------------------------------------------------------------- |
 | Keyboard navigation       | DONE   | Skip links; Esc closes drawers/menus; Signals tabs ArrowLeft/Right                 |
 | Visible focus             | DONE   | Global `:focus-visible` via tokens `--focus`; mouse focus not forced               |
@@ -22,23 +19,13 @@
 | LIVE confirm readable     | DONE   | ConfirmDialog alertdialog + mobile full-width actions (UI-015)                     |
 | Drawer a11y               | DONE   | `inert` when closed on ≤1279; `aria-expanded` / `aria-controls` on menu            |
 
-## Surfaces / Поверхности
-
-**RU.**
-
-- [x] Landing — SkipLink → `#landing-main`; Esc закрывает mobile nav; `aria-controls`.
-- [x] App shell — SkipLink → `#app-main`; Esc/toggle drawer; sidebar `inert` в drawer-режиме.
-- [x] Signals — tablist/tab/tabpanel + roving tabindex + стрелки.
-- [x] Trading LIVE — ConfirmDialog (Esc, focus на Cancel).
-
-**EN.**
+## Surfaces
 
 - [x] Landing — SkipLink → `#landing-main`; Esc closes mobile nav; `aria-controls`.
 - [x] App shell — SkipLink → `#app-main`; Esc/toggle drawer; sidebar `inert` in drawer mode.
 - [x] Signals — tablist/tab/tabpanel + roving tabindex + arrows.
 - [x] Trading LIVE — ConfirmDialog (Esc, focus on Cancel).
 
-## Out of scope / Вне скоупа
+## Out of scope
 
-**RU.** Полный axe/CI gate; instrument chart a11y. UI-017 screenshot regression — см. [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).  
-**EN.** Full axe/CI gate; instrument chart a11y. UI-017 screenshot regression — see [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).
+Full axe/CI gate; instrument chart a11y. UI-017 screenshot regression — see [`VISUAL_REGRESSION.md`](VISUAL_REGRESSION.md).

@@ -1,10 +1,8 @@
-# Architecture Decision Records / Архитектурные решения (ADR)
+# Architecture Decision Records
 
-**RU.** Индекс записей архитектурных решений (ADR) проекта.
+Index of project Architecture Decision Records (ADR).
 
-**EN.** Index of project Architecture Decision Records (ADR).
-
-| ADR                                                    | Title / Название                          |
+| ADR                                                    | Title                                     |
 | ------------------------------------------------------ | ----------------------------------------- |
 | [001](001-modular-monolith.md)                         | Modular monolith instead of microservices |
 | [002](002-react-spa-fastify-api.md)                    | React SPA + Fastify API                   |

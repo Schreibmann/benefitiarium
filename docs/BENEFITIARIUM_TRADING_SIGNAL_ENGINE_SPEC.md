@@ -1,11 +1,11 @@
 # BENEFITIARIUM — Technical Specification: Trading Signal Engine
 
-**Document ID:** `BENEFITIARIUM-TRADING-SIGNAL-ENGINE`  
-**Version:** `1.0.0`  
-**Date:** `2026-11-15`  
-**Status:** Proposed implementation specification  
-**Audience:** AI coding agent, backend engineers, quantitative developers, QA  
-**Primary language:** TypeScript  
+**Document ID:** `BENEFITIARIUM-TRADING-SIGNAL-ENGINE`
+**Version:** `1.0.0`
+**Date:** `2026-11-15`
+**Status:** Proposed implementation specification
+**Audience:** AI coding agent, backend engineers, quantitative developers, QA
+**Primary language:** TypeScript
 **Execution mode for initial release:** Live analysis + signal generation + paper trading; real order execution is out of scope until separately approved and validated.
 
 ---
