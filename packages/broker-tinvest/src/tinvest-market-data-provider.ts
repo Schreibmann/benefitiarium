@@ -103,9 +103,15 @@ export function createTinvestMarketDataProvider(
     if (dayCache.has(cacheKey)) {
       return dayCache.get(cacheKey) ?? null;
     }
-    const rows = await history.fetchDayTrades({ instrumentUid: providerUid, date });
-    dayCache.set(cacheKey, rows);
-    return rows;
+    try {
+      const rows = await history.fetchDayTrades({ instrumentUid: providerUid, date });
+      dayCache.set(cacheKey, rows);
+      return rows;
+    } catch {
+      // Network / auth / host failures must not abort the whole VP range.
+      // Treat the day as missing and retry on the next request (do not cache).
+      return null;
+    }
   }
 
   return {
