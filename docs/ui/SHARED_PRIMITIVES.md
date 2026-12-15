@@ -12,6 +12,9 @@ Primitives live in `apps/web/src/shared/ui` and use design tokens only (`html[da
 | ---------------------------------------------- | ----------------------------------------------------------- |
 | `Button`                                       | Primary / secondary / ghost / danger; button or `href` link |
 | `Badge` / `DemoDataBadge`                      | Status chips; explicit DEMO DATA marker                     |
+| `StatusPlate`                                  | Prominent runtime state plate (Live Mode header)            |
+| `StatTile`                                     | Labelled readout: key + large tabular value (+ caption)     |
+| `Progress`                                     | Determinate / indeterminate task progress (no `@ui-sdk`)    |
 | `Card` / `CardHeader` / `CardBody`             | Surface panels                                              |
 | `EmptyState`                                   | Title + reason + primary CTA                                |
 | `ErrorState`                                   | Alert + optional retry action                               |
@@ -33,4 +36,5 @@ Primitives live in `apps/web/src/shared/ui` and use design tokens only (`html[da
 - [x] Buttons, inputs, cards, badges, table, dialog, empty/loading/error.
 - [x] Home + Dashboard overview use the primitives.
 - [x] Unit tests for market status helpers.
+- [x] Unit tests for StatTile / StatusPlate / Progress helpers.
 - [x] Lint + typecheck pass.

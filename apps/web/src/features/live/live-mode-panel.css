@@ -18,17 +18,6 @@
   margin: 0 0 var(--space-3);
 }
 
-.live-mode-panel__meta dt {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-}
-
-.live-mode-panel__meta dd {
-  margin: var(--space-1) 0 0;
-  font-weight: var(--font-weight-semibold);
-}
-
 .live-mode-panel__error {
   margin: 0 0 var(--space-3);
   color: var(--danger, #b42318);
