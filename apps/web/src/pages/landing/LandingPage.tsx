@@ -79,9 +79,6 @@ export function LandingPage() {
           </nav>
           <div className="landing__header-actions">
             <ThemeSwitch />
-            <Button href="/app" variant="ghost" size="sm">
-              Войти
-            </Button>
             <Button href="/app" size="sm">
               Открыть платформу
             </Button>

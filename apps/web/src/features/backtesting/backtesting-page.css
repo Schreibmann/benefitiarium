@@ -146,7 +146,7 @@
 
 .backtesting-page__progress-track {
   height: 0.5rem;
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--bg-muted);
   overflow: hidden;
 }

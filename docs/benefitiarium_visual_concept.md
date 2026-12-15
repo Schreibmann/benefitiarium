@@ -1,8 +1,8 @@
 # BENEFITIARIUM — Visual Concept & UI Design Specification
 
-**Version:** 1.0 · **Type:** visual concept and UI/UX specification for Landing Page and Dashboard · **Product:** BENEFITIARIUM — Market Intelligence & Trading Platform · **Market:** MOEX · **Density:** Balanced · **Themes:** Dark and Light
+**Version:** 2.0 · **Type:** visual concept and UI/UX specification · **Product:** BENEFITIARIUM — Market Intelligence & Trading Platform · **Market:** MOEX · **Density:** Control-room / balanced · **Themes:** Dark and Light · **Style:** Evangelion UI Modern (inspired by https://www.ff.bio/ui/evangelion?theme=modern)
 
-Russian-only prose was removed under the EN-only docs policy (no invented translation). Remaining content is the English fragments that already existed (tokens, tables, backlog IDs). Treat design tokens and UI backlog tables here as source of truth alongside [`docs/ui/FRONTEND_AUDIT.md`](ui/FRONTEND_AUDIT.md); a fuller English rewrite of the visual narrative is still a follow-up.
+Source of truth for tokens: `apps/web/src/shared/styles/tokens.css`. Companion notes: [`docs/ui/FRONTEND_AUDIT.md`](ui/FRONTEND_AUDIT.md), [`.superdesign/design-system.md`](../.superdesign/design-system.md).
 
 ---
 
@@ -16,69 +16,73 @@ Descriptor: Market Intelligence & Trading Platform
 
 ## 3. Design tokens
 
+### Style rules (Evangelion Modern)
+
+- Square geometry (`--radius-card: 0`, controls ≤ 2px). Hairline borders. No soft navy shadows, no amber halation, no film-grain overlays on charts.
+- Gold `#D5B465` marks live values and primary actions — not decorative alarms.
+- Red `#E0361C` only for real faults / negative PnL. Pair status color with text or symbols.
+- Typography: Geist + Inter (Cyrillic fallback) + Geist Mono / IBM Plex Mono with tabular numerals for prices.
+- Overview hierarchy: Live Mode → T-Invest favorites → onboarding → market empty guidance. No static system-health theatre.
+- Purposeful UI: every accent helps understand, choose, or act. Signal ≠ order. Live Mode ≠ chart realtime.
+
 ### 3.1. Dark theme
 
-| Token              |           |                          |
-| ------------------ | --------- | ------------------------ |
-| `--bg-canvas`      | `#0B0F15` |                          |
-| `--bg-sidebar`     | `#101722` |                          |
-| `--bg-surface`     | `#151E2A` |                          |
-| `--bg-elevated`    | `#1B2635` | Popover, dropdown, modal |
-| `--bg-hover`       | `#202D3E` |                          |
-| `--border-subtle`  | `#263345` |                          |
-| `--border-strong`  | `#3A4A60` |                          |
-| `--text-primary`   | `#F1F4F8` |                          |
-| `--text-secondary` | `#A2ADBC` |                          |
-| `--text-muted`     | `#748194` |                          |
-| `--brand-primary`  | `#D7A64A` |                          |
-| `--brand-hover`    | `#E6B95F` | Hover CTA                |
-| `--brand-soft`     | `#3B2D19` |                          |
-| `--positive`       | `#2FC18B` |                          |
-| `--negative`       | `#F06B70` |                          |
-| `--warning`        | `#E7AD4D` |                          |
-| `--info`           | `#68A9E8` |                          |
-| `--focus`          | `#F0C46F` | Focus ring               |
+| Token              | Value                    | Role               |
+| ------------------ | ------------------------ | ------------------ |
+| `--bg-canvas`      | `#09090B`                | Page               |
+| `--bg-sidebar`     | `#0E0E10`                | Nav rail           |
+| `--bg-surface`     | `#18181B`                | Panels             |
+| `--bg-elevated`    | `#1F1F23`                | Raised controls    |
+| `--bg-hover`       | `#27272A`                | Hover              |
+| `--border-subtle`  | `rgb(255 255 255 / 10%)` | Hairlines          |
+| `--border-strong`  | `rgb(255 255 255 / 15%)` | Active frames      |
+| `--text-primary`   | `#FAFAFA`                | Body / titles      |
+| `--text-secondary` | `#9F9FA9`                | Secondary          |
+| `--text-muted`     | `#71717A`                | Tertiary / labels  |
+| `--brand-primary`  | `#D5B465`                | Live values / CTA  |
+| `--brand-hover`    | `#E2C57A`                | CTA hover          |
+| `--brand-soft`     | `#2A2418`                | Soft brand fill    |
+| `--brand-ink`      | `#09090B`                | Text on brand fill |
+| `--positive`       | `#2FC18B`                | Gains              |
+| `--negative`       | `#E0361C`                | Losses / faults    |
+| `--warning`        | `#D5B465`                | Caution            |
+| `--info`           | `#5A69C4`                | Secondary series   |
+| `--focus`          | `#D5B465`                | Focus ring         |
 
 ### 3.2. Light theme
 
-| Token              |           |                          |
-| ------------------ | --------- | ------------------------ |
-| `--bg-canvas`      | `#F3F5F8` |                          |
-| `--bg-sidebar`     | `#FFFFFF` |                          |
-| `--bg-surface`     | `#FFFFFF` |                          |
-| `--bg-elevated`    | `#FFFFFF` | Popover, dropdown, modal |
-| `--bg-hover`       | `#F0F3F7` |                          |
-| `--border-subtle`  | `#E3E8EF` |                          |
-| `--border-strong`  | `#C8D1DE` |                          |
-| `--text-primary`   | `#172230` |                          |
-| `--text-secondary` | `#586779` |                          |
-| `--text-muted`     | `#8491A1` |                          |
-| `--brand-primary`  | `#A97825` |                          |
-| `--brand-hover`    | `#91651D` | Hover CTA                |
-| `--brand-soft`     | `#F7EEDC` |                          |
-| `--positive`       | `#11845F` |                          |
-| `--negative`       | `#CF4652` |                          |
-| `--warning`        | `#A96A0B` |                          |
-| `--info`           | `#286EAE` |                          |
-| `--focus`          | `#A97825` | Focus ring               |
+| Token              | Value     | Role               |
+| ------------------ | --------- | ------------------ |
+| `--bg-canvas`      | `#F4F4F5` | Page               |
+| `--bg-sidebar`     | `#FFFFFF` | Nav rail           |
+| `--bg-surface`     | `#FFFFFF` | Panels             |
+| `--bg-elevated`    | `#FFFFFF` | Raised controls    |
+| `--bg-hover`       | `#ECECEE` | Hover              |
+| `--border-subtle`  | `#D4D4D8` | Hairlines          |
+| `--border-strong`  | `#A1A1AA` | Active frames      |
+| `--text-primary`   | `#18181B` | Body / titles      |
+| `--text-secondary` | `#52525B` | Secondary          |
+| `--text-muted`     | `#71717A` | Tertiary           |
+| `--brand-primary`  | `#A97825` | Brand on light     |
+| `--brand-hover`    | `#91651D` | CTA hover          |
+| `--brand-soft`     | `#F7EEDC` | Soft brand fill    |
+| `--brand-ink`      | `#FFFFFF` | Text on brand fill |
+| `--positive`       | `#0F766E` | Gains              |
+| `--negative`       | `#C2410C` | Losses / faults    |
+| `--warning`        | `#A97825` | Caution            |
+| `--info`           | `#4338CA` | Secondary series   |
+| `--focus`          | `#A97825` | Focus ring         |
 
-- Landing Page: 48–64 px desktop, 36–42 px tablet, 30–34 px mobile.
-
-|                           |                                    |
-| ------------------------- | ---------------------------------- |
-|                           | 4 px                               |
-|                           | 20–24 px                           |
-|                           | 16 px                              |
-|                           | 12 px                              |
-|                           | 8 px                               |
-|                           | 6 px                               |
-|                           | 40 px                              |
-| input/select              | 40 px                              |
-| topbar Dashboard          | 64 px                              |
-| sidebar expanded          | 248 px                             |
-| sidebar collapsed         | 72 px                              |
-|                           | 1200–1280 px                       |
-| Dashboard content padding | 24 px desktop, 16 px tablet/mobile |
+| Measure               | Value                                    |
+| --------------------- | ---------------------------------------- |
+| Spacing base          | 4 px                                     |
+| Control height        | 36 px                                    |
+| Topbar                | 56 px                                    |
+| Sidebar expanded      | 248 px                                   |
+| Sidebar collapsed     | 72 px                                    |
+| Content max (landing) | 1200 px                                  |
+| Dashboard padding     | 24 px desktop, 16 px compact             |
+| Breakpoints           | mobile ≤767, tablet ≤1279, desktop ≥1280 |
 
 ---
 

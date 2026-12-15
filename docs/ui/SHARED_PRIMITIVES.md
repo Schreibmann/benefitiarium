@@ -5,6 +5,7 @@
 **Branch:** `cursor/ui-004-shared-primitives`
 
 Primitives live in `apps/web/src/shared/ui` and use design tokens only (`html[data-theme]`).
+Visual language: Evangelion Modern — square panels, hairline borders, gold live accent (`tokens.css`).
 
 ## Components
 
@@ -26,7 +27,8 @@ Primitives live in `apps/web/src/shared/ui` and use design tokens only (`html[da
 1. Do not hardcode colors outside tokens.
 2. DEMO DATA only via `DemoDataBadge`; never mix with live data.
 3. Empty/Error/Loading must be visually distinct.
-4. No third-party UI kit.
+4. No third-party UI kit runtime dependency (Evangelion Modern is token/CSS inspiration only).
+5. Card titles use uppercase tracked labels; prices use mono + tabular nums.
 
 ## Acceptance
 
