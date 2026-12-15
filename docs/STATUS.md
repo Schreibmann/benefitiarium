@@ -1,14 +1,14 @@
 # Project Status
 
-**Updated:** 2026-12-03
+**Updated:** 2026-12-15
 
 **Backlog version:** TECHNICAL_BACKLOG **v1.2**
 
 **Current milestone:** M3 realtime + independent Live Runtime · M4 signals (TSE + BL-106…109) · UI foundation
 
-**Active task:** Recommended STATUS backlog clear (optional polish only)
+**Active task:** Evangelion Modern design system applied across `apps/web` (tokens, shell, Overview hierarchy, charts, Sandbox Admin)
 
-**Next task:** Outside STATUS optional list — M2 history, M7 paper runtime, Postgres backtest-run repos, equity UI
+**Next task:** Outside STATUS optional list — M2 history, M7 paper runtime, Postgres backtest-run repos, equity UI; refresh visual baselines after Modern redesign
 
 Statuses live here. Do not treat agent chat messages as source of truth without CI/verification.
 
@@ -25,7 +25,7 @@ Statuses live here. Do not treat agent chat messages as source of truth without 
 | M6 — Manual Sandbox  | DONE (E7A)  | BL-078…089 on main                                                                                            |
 | M7 — Paper           | TODO        | Paper loop in `@moex/strategy-engine` Phase 6; runtime wiring next                                            |
 | M8 — Guarded Live    | TODO        | —                                                                                                             |
-| UI foundation        | IN_PROGRESS | UI-001…013, UI-015…017 done; next UI-018 / remaining polish                                                   |
+| UI foundation        | IN_PROGRESS | UI-001…013, UI-015…017 done; Evangelion Modern redesign on branch `cursor/evangelion-modern-ui`               |
 
 ## EPIC E7A (v1.2)
 

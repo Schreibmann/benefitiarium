@@ -22,8 +22,17 @@ body {
   font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
   transition:
-    background-color var(--motion-fast) ease,
-    color var(--motion-fast) ease;
+    background-color var(--motion-fast) var(--motion-ease),
+    color var(--motion-fast) var(--motion-ease);
+}
+
+.ui-label {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--label-track);
+  text-transform: uppercase;
 }
 
 @media (prefers-reduced-motion: reduce) {

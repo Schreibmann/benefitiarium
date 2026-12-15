@@ -1,7 +1,8 @@
 /*
-  BENEFITIARIUM design tokens (UI-002).
-  Source: docs/benefitiarium_visual_concept.md §3
-  Themes switch via html[data-theme="dark"|"light"] — no per-component hardcoding.
+  BENEFITIARIUM design tokens — Evangelion Modern.
+  Dark: zinc console (#09090B / #18181B) + gold live values (#D5B465).
+  Light: high-contrast inverse with the same semantic roles.
+  Themes switch via html[data-theme="dark"|"light"].
 */
 
 :root {
@@ -18,43 +19,44 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Radii */
-  --radius-sm: 6px;
-  --radius-control: 8px;
-  --radius-card: 12px;
+  /* Radii — Modern is square; keep tiny control rounding for hit targets */
+  --radius-sm: 0px;
+  --radius-control: 2px;
+  --radius-card: 0px;
 
   /* Layout */
   --sidebar-width: 248px;
   --sidebar-collapsed: 72px;
-  --topbar-height: 64px;
-  --control-height: 40px;
-  --content-max-landing: 1280px;
+  --topbar-height: 56px;
+  --control-height: 36px;
+  --content-max-landing: 1200px;
   --content-pad-desktop: 24px;
   --content-pad-compact: 16px;
-  /* Breakpoints (UI-015 / visual concept §13): use in @media as px literals —
-     mobile ≤767, tablet ≤1279, desktop ≥1280. QA widths: 375, 768, 1024, 1440. */
+  /* Breakpoints: mobile ≤767, tablet ≤1279, desktop ≥1280. QA: 375, 768, 1024, 1440. */
 
-  /* Motion */
-  --motion-fast: 140ms;
-  --motion-panel: 180ms;
+  /* Motion — Evangelion ease-out beat, no decorative blink */
+  --motion-fast: 120ms;
+  --motion-panel: 160ms;
+  --motion-ease: cubic-bezier(0.23, 1, 0.32, 1);
 
-  /* Typography */
+  /* Typography — Modern console feel with Cyrillic-capable system fallbacks */
   --font-sans: Inter, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
-  --font-size-xs: 12px;
-  --font-size-sm: 13px;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
   --font-size-md: 14px;
   --font-size-lg: 16px;
-  --font-size-xl: 20px;
-  --font-size-2xl: 24px;
-  --font-size-3xl: 32px;
-  --font-size-hero: clamp(1.875rem, 4vw, 3.5rem);
+  --font-size-xl: 18px;
+  --font-size-2xl: 22px;
+  --font-size-3xl: 28px;
+  --font-size-hero: clamp(1.75rem, 4vw, 3rem);
   --line-height-tight: 1.2;
   --line-height-body: 1.5;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --label-track: 0.08em;
 
   /* Focus */
   --focus-ring-width: 2px;
@@ -64,47 +66,49 @@
 html[data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #0b0f15;
-  --bg-sidebar: #101722;
-  --bg-surface: #151e2a;
-  --bg-elevated: #1b2635;
-  --bg-hover: #202d3e;
-  --border-subtle: #263345;
-  --border-strong: #3a4a60;
-  --text-primary: #f1f4f8;
-  --text-secondary: #a2adbc;
-  --text-muted: #748194;
-  --brand-primary: #d7a64a;
-  --brand-hover: #e6b95f;
-  --brand-soft: #3b2d19;
+  --bg-canvas: #09090b;
+  --bg-sidebar: #0e0e10;
+  --bg-surface: #18181b;
+  --bg-elevated: #1f1f23;
+  --bg-hover: #27272a;
+  --border-subtle: rgb(255 255 255 / 10%);
+  --border-strong: rgb(255 255 255 / 15%);
+  --text-primary: #fafafa;
+  --text-secondary: #9f9fa9;
+  --text-muted: #71717a;
+  --brand-primary: #d5b465;
+  --brand-hover: #e2c57a;
+  --brand-soft: #2a2418;
+  --brand-ink: #09090b;
   --positive: #2fc18b;
-  --negative: #f06b70;
-  --warning: #e7ad4d;
-  --info: #68a9e8;
-  --focus: #f0c46f;
-  --shadow-soft: 0 0 0 transparent;
+  --negative: #e0361c;
+  --warning: #d5b465;
+  --info: #5a69c4;
+  --focus: #d5b465;
+  --shadow-soft: none;
 }
 
 html[data-theme="light"] {
   color-scheme: light;
 
-  --bg-canvas: #f3f5f8;
+  --bg-canvas: #f4f4f5;
   --bg-sidebar: #ffffff;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-hover: #f0f3f7;
-  --border-subtle: #e3e8ef;
-  --border-strong: #c8d1de;
-  --text-primary: #172230;
-  --text-secondary: #586779;
-  --text-muted: #8491a1;
+  --bg-hover: #ececee;
+  --border-subtle: #d4d4d8;
+  --border-strong: #a1a1aa;
+  --text-primary: #18181b;
+  --text-secondary: #52525b;
+  --text-muted: #71717a;
   --brand-primary: #a97825;
   --brand-hover: #91651d;
   --brand-soft: #f7eedc;
-  --positive: #11845f;
-  --negative: #cf4652;
-  --warning: #a96a0b;
-  --info: #286eae;
+  --brand-ink: #ffffff;
+  --positive: #0f766e;
+  --negative: #c2410c;
+  --warning: #a97825;
+  --info: #4338ca;
   --focus: #a97825;
-  --shadow-soft: 0 1px 2px rgb(23 34 48 / 6%), 0 8px 24px rgb(23 34 48 / 6%);
+  --shadow-soft: none;
 }

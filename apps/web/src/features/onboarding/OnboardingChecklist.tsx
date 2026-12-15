@@ -38,7 +38,7 @@ export function OnboardingChecklist(props: Props) {
   return (
     <Card className="onboarding-checklist">
       <CardHeader
-        title="Первый запуск"
+        title="System Init"
         action={
           <Badge tone="brand">
             {doneCount}/{ONBOARDING_STEPS.length}
