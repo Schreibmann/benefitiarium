@@ -13,10 +13,13 @@ import {
   type CandleRepository,
   createCandleRepository,
   createCandleStreamMaterializer,
+  createCatalogBackedInstrumentIdResolver,
+  createFuturesCatalogCacheRepository,
   createInstrumentRepository,
   createMemoryCandleRepository,
   createPsqlDbClient,
   type DbClient,
+  type FuturesCatalogCacheRepository,
   type InstrumentRepository,
 } from '@moex/persistence';
 
@@ -53,6 +56,7 @@ async function candlesStreamSchemaReady(db: DbClient): Promise<boolean> {
 async function createCandlePersistence(): Promise<{
   candles: CandleRepository;
   instruments: InstrumentRepository | null;
+  catalog: FuturesCatalogCacheRepository | null;
 }> {
   const db = createPsqlDbClient();
   if (!(await canReachPostgres(db)) || !(await candlesStreamSchemaReady(db))) {
@@ -62,11 +66,13 @@ async function createCandlePersistence(): Promise<{
     return {
       candles: createMemoryCandleRepository(),
       instruments: null,
+      catalog: null,
     };
   }
   return {
     candles: createCandleRepository(db),
     instruments: createInstrumentRepository(db),
+    catalog: createFuturesCatalogCacheRepository(db),
   };
 }
 
@@ -151,26 +157,17 @@ export async function hostMarketStream(env: AppEnv): Promise<HostedMarketStream 
   });
 
   const candlePersistence = await createCandlePersistence();
-  const instrumentCache = new Map<string, string | null>();
   const materializer = createCandleStreamMaterializer({
     candles: candlePersistence.candles,
-    instruments: {
-      resolveInstrumentId: async (providerInstrumentUid) => {
-        if (candlePersistence.instruments === null) {
-          return null;
-        }
-        if (instrumentCache.has(providerInstrumentUid)) {
-          return instrumentCache.get(providerInstrumentUid) ?? null;
-        }
-        const linked = await candlePersistence.instruments.findByProviderInstrumentId(
-          't-invest',
-          providerInstrumentUid,
-        );
-        const id = linked === null ? null : linked.id;
-        instrumentCache.set(providerInstrumentUid, id);
-        return id;
-      },
-    },
+    instruments:
+      candlePersistence.instruments === null
+        ? {
+            resolveInstrumentId: async () => null,
+          }
+        : createCatalogBackedInstrumentIdResolver({
+            instruments: candlePersistence.instruments,
+            catalog: candlePersistence.catalog,
+          }),
     onSkip: (reason, candle) => {
       streamLog.clientEvent('candle persist skipped', {
         reason,

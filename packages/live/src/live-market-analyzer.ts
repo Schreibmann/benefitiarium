@@ -216,7 +216,8 @@ export function createLiveMarketAnalyzer(input: {
         atr,
         tickSize: vp.tickSize,
         referencePrice,
-        profileId: `${instrumentUid}:week`,
+        // Keep profileId short: instrument is already on the alert / lease key.
+        profileId: 'week',
       });
       for (const level of vpLevels) {
         alertLevels.push({
@@ -444,7 +445,7 @@ export function createLiveMarketAnalyzer(input: {
             atr: snapshot.atr,
             tickSize: state.tickSize,
             referencePrice: engineCandle.close,
-            profileId: `${candle.instrumentUid}:week`,
+            profileId: 'week',
           })
         : [];
     const zones = clusterPriceLevels(

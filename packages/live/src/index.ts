@@ -58,6 +58,7 @@ export {
 export {
   createQueueTelegramNotifier,
   createStubTelegramNotifier,
+  formatLevelLabel,
   type QueueTelegramNotifierOptions,
   type TelegramAlertKind,
   type TelegramNotifier,

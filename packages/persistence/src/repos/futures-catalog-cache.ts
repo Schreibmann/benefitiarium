@@ -31,6 +31,10 @@ export type FuturesCatalogCacheRepository = {
     listCategory: Exclude<FuturesCatalogListCategory, 'other'>,
   ) => Promise<FuturesCatalogCacheRow[]>;
   listActive: (provider: 't-invest') => Promise<FuturesCatalogCacheRow[]>;
+  findByProviderInstrumentId: (
+    provider: 't-invest',
+    providerInstrumentId: string,
+  ) => Promise<FuturesCatalogCacheRow | null>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -221,6 +225,21 @@ export function createFuturesCatalogCacheRepository(db: DbExecutor): FuturesCata
       );
       return rows.map(mapRow);
     },
+
+    findByProviderInstrumentId: async (provider, providerInstrumentId) => {
+      const rows = await db.queryJson(
+        jsonAggSql(`
+          SELECT ${SELECT_COLS}
+          FROM futures_catalog_cache
+          WHERE provider = $1
+            AND provider_instrument_id = $2
+          LIMIT 1
+        `),
+        [provider, providerInstrumentId],
+      );
+      const first = rows[0];
+      return first === undefined ? null : mapRow(first);
+    },
   };
 }
 
@@ -234,5 +253,7 @@ export function createMemoryFuturesCatalogCacheRepository(): FuturesCatalogCache
     listActiveByCategory: async (_provider, listCategory) =>
       rows.filter((row) => row.isActive && row.listCategory === listCategory),
     listActive: async () => rows.filter((row) => row.isActive),
+    findByProviderInstrumentId: async (_provider, providerInstrumentId) =>
+      rows.find((row) => row.providerInstrumentId === providerInstrumentId) ?? null,
   };
 }

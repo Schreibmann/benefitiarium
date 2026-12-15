@@ -26,6 +26,7 @@ import {
   type CandleRepository,
   createCandleRepository,
   createCandleStreamMaterializer,
+  createCatalogBackedInstrumentIdResolver,
   createFibonacciPivotLevelsRepository,
   createFuturesCatalogCacheRepository,
   createInstrumentRepository,
@@ -345,26 +346,17 @@ export async function composeMarketDataDeps(env: AppEnv): Promise<ComposedMarket
         },
       });
       const candlePersistence = await createCandlePersistence();
-      const instrumentCache = new Map<string, string | null>();
       const materializer = createCandleStreamMaterializer({
         candles: candlePersistence.candles,
-        instruments: {
-          resolveInstrumentId: async (providerInstrumentUid) => {
-            if (candlePersistence.instruments === null) {
-              return null;
-            }
-            if (instrumentCache.has(providerInstrumentUid)) {
-              return instrumentCache.get(providerInstrumentUid) ?? null;
-            }
-            const linked = await candlePersistence.instruments.findByProviderInstrumentId(
-              't-invest',
-              providerInstrumentUid,
-            );
-            const id = linked === null ? null : linked.id;
-            instrumentCache.set(providerInstrumentUid, id);
-            return id;
-          },
-        },
+        instruments:
+          candlePersistence.instruments === null
+            ? {
+                resolveInstrumentId: async () => null,
+              }
+            : createCatalogBackedInstrumentIdResolver({
+                instruments: candlePersistence.instruments,
+                catalog: futuresCatalogCache ?? null,
+              }),
         onSkip: (reason, candle) => {
           streamLog.clientEvent('candle persist skipped', {
             reason,

@@ -1,6 +1,20 @@
 import { createMemoryMarketSignalsStore, createMemoryOutboxStore } from '@moex/persistence';
 import { describe, expect, it, vi } from 'vitest';
-import { createQueueTelegramNotifier, createStubTelegramNotifier } from './telegram-notifier.js';
+import {
+  createQueueTelegramNotifier,
+  createStubTelegramNotifier,
+  formatLevelLabel,
+} from './telegram-notifier.js';
+
+describe('formatLevelLabel', () => {
+  it('drops instrument uuids from volume-profile level ids', () => {
+    expect(formatLevelLabel('VOLUME_PROFILE:de46047a-3989-4bf8-9606-a6b0e6ee3cfc:week:VAL')).toBe(
+      'VP week VAL',
+    );
+    expect(formatLevelLabel('VOLUME_PROFILE:week:VAL')).toBe('VP week VAL');
+    expect(formatLevelLabel('FIB:R1')).toBe('FIB R1');
+  });
+});
 
 describe('createQueueTelegramNotifier', () => {
   it('enqueues level alert with Russian name and 2-decimal levels', async () => {
@@ -42,6 +56,7 @@ describe('createQueueTelegramNotifier', () => {
     expect(notifications[0]?.target).toBe('-1001');
     expect(notifications[0]?.text).toContain('NBISperpA');
     expect(notifications[0]?.text).toContain('Акции NVIDIA');
+    expect(notifications[0]?.text).toContain('уровень <b>FIB P</b>');
     expect(notifications[0]?.text).toContain('<code>107.36</code>');
     expect(notifications[0]?.text).toContain('ATR dist <code>0.67</code>');
     expect(notifications[0]?.text).not.toContain('107.356666');

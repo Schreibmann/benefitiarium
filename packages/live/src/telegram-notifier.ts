@@ -95,8 +95,25 @@ function formatAlertKind(alert: LevelAlert): string {
   return escapeHtml(alert.kind);
 }
 
+/** Human label for Telegram: drop provider uids, keep FIB/VP + period + level. */
+export function formatLevelLabel(levelId: string): string {
+  if (levelId.startsWith('VOLUME_PROFILE:')) {
+    const parts = levelId.slice('VOLUME_PROFILE:'.length).split(':');
+    const meaningful = parts.filter(
+      (part) =>
+        part.length > 0 &&
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(part),
+    );
+    return ['VP', ...meaningful].join(' ');
+  }
+  if (levelId.startsWith('FIB:')) {
+    return `FIB ${levelId.slice('FIB:'.length)}`;
+  }
+  return levelId;
+}
+
 function formatLevelAlertText(alert: LevelAlert): string {
-  const level = escapeHtml(alert.levelId);
+  const level = escapeHtml(formatLevelLabel(alert.levelId));
   const levelPrice = escapeHtml(roundDisplay(alert.levelPrice));
   const price = escapeHtml(roundDisplay(alert.referencePrice));
   const kind = formatAlertKind(alert);

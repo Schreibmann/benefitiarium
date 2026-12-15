@@ -1,9 +1,12 @@
 import type { UnderlyingAssetType } from '@moex/domain';
 import type { ChartMarketDataDeps } from '@moex/live';
-import type {
-  FuturesCatalogCacheRepository,
-  FuturesCatalogCacheRow,
-  FuturesCatalogListCategory,
+import {
+  createInstrumentRepository,
+  createPsqlDbClient,
+  ensureInstrumentsFromFuturesCatalog,
+  type FuturesCatalogCacheRepository,
+  type FuturesCatalogCacheRow,
+  type FuturesCatalogListCategory,
 } from '@moex/persistence';
 import {
   type FuturesContractCandidate,
@@ -167,6 +170,15 @@ async function refreshCatalogCache(
   rows: FuturesCatalogCacheRow[],
 ): Promise<void> {
   await cache.replaceAll('t-invest', rows);
+  try {
+    const db = createPsqlDbClient();
+    await ensureInstrumentsFromFuturesCatalog(createInstrumentRepository(db), rows);
+    if (db.close !== undefined) {
+      await db.close();
+    }
+  } catch {
+    // Catalog cache remains usable even if instrument link sync fails.
+  }
 }
 
 let catalogRefreshInflight: Promise<void> | null = null;

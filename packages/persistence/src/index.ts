@@ -47,10 +47,15 @@ export type {
   InstrumentIdResolver,
 } from './candle-stream-materializer.js';
 export { createCandleStreamMaterializer } from './candle-stream-materializer.js';
+export {
+  type CreateCatalogBackedInstrumentIdResolverInput,
+  createCatalogBackedInstrumentIdResolver,
+} from './catalog-backed-instrument-id-resolver.js';
 export type { DbClient, DbExecutor, SqlValue } from './db/client.js';
 export type { PsqlClientOptions } from './db/psql-client.js';
 export { createPsqlDbClient, runAtomicSqlScript, runPsqlRaw } from './db/psql-client.js';
 export { bindSql, jsonAggSql, toSqlLiteral } from './db/sql.js';
+export { ensureInstrumentsFromFuturesCatalog } from './ensure-instruments-from-catalog.js';
 export type { MemoryOutboxStore } from './outbox/memory.js';
 export { createMemoryOutboxStore } from './outbox/memory.js';
 export type {
