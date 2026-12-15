@@ -4,6 +4,8 @@ import { Button } from '../../shared/ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../shared/ui/Card.js';
 import { EmptyState } from '../../shared/ui/EmptyState.js';
 import { FormField, Input } from '../../shared/ui/Input.js';
+import { Progress } from '../../shared/ui/Progress.js';
+import { StatTile } from '../../shared/ui/StatTile.js';
 import { createBacktestApiClient } from './backtest-api-client.js';
 import {
   type BacktestFilters,
@@ -129,9 +131,8 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
   }
 
   const item = props.item;
-  const progressWidth =
-    item.progressPercent === null ? '0%' : `${Math.max(0, Math.min(100, item.progressPercent))}%`;
   const slots = metricSlots(item.metricsAvailable ? item.metrics : null);
+  const progressIndeterminate = item.progressPercent === null && item.status === 'running';
 
   return (
     <div className="backtesting-page__progress">
@@ -145,17 +146,14 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
       </div>
 
       <div>
-        <p className="backtesting-page__meta">Прогресс</p>
-        <div
-          className="backtesting-page__progress-track"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={item.progressPercent ?? 0}
+        <Progress
+          label="Прогресс"
+          value={item.progressPercent}
+          indeterminate={progressIndeterminate}
+          showValue={item.progressPercent !== null}
+          boxed
           aria-label="Прогресс backtest"
-        >
-          <div className="backtesting-page__progress-fill" style={{ width: progressWidth }} />
-        </div>
+        />
         <p className="backtesting-page__note">
           {item.progressPercent === null
             ? 'Прогресс недоступен — прогон ещё не стартовал на worker-backtest.'
@@ -167,10 +165,7 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
         <p className="backtesting-page__meta">Метрики (Phase 7)</p>
         <div className="backtesting-page__metrics">
           {slots.map((slot) => (
-            <article key={slot.label} className="backtesting-page__metric">
-              <p className="backtesting-page__metric-label">{slot.label}</p>
-              <p className="backtesting-page__metric-value">{slot.value}</p>
-            </article>
+            <StatTile key={slot.label} label={slot.label} value={slot.value} />
           ))}
         </div>
         {item.metrics?.smallSample === true ? (

@@ -23,24 +23,6 @@
   margin: 0;
 }
 
-.live-mode-panel__meta dt {
-  margin: 0;
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: var(--label-track);
-  text-transform: uppercase;
-}
-
-.live-mode-panel__meta dd {
-  margin: var(--space-1) 0 0;
-  color: var(--brand-primary);
-  font-family: var(--font-mono);
-  font-size: var(--font-size-lg);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-semibold);
-}
-
 .live-mode-panel__error {
   margin: var(--space-3) 0 0;
   color: var(--negative);

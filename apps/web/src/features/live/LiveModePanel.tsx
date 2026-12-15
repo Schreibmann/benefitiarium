@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge.js';
 import { Button } from '../../shared/ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../shared/ui/Card.js';
+import { StatTile } from '../../shared/ui/StatTile.js';
+import { StatusPlate, statusPlateToneFromLiveStatus } from '../../shared/ui/StatusPlate.js';
 import {
   createLiveApiClient,
   type FavoriteItem,
@@ -10,21 +12,6 @@ import {
 import './live-mode-panel.css';
 
 const api = createLiveApiClient();
-
-function statusTone(
-  status: LiveRuntimeSnapshot['status'],
-): 'neutral' | 'positive' | 'warning' | 'negative' {
-  if (status === 'RUNNING') {
-    return 'positive';
-  }
-  if (status === 'DEGRADED') {
-    return 'negative';
-  }
-  if (status === 'STARTING' || status === 'STOPPING') {
-    return 'warning';
-  }
-  return 'neutral';
-}
 
 function isLiveOn(snapshot: LiveRuntimeSnapshot | null): boolean {
   if (snapshot === null) {
@@ -109,9 +96,13 @@ export function LiveModePanel() {
           title="Live Mode"
           action={
             snapshot ? (
-              <Badge tone={statusTone(snapshot.status)}>{snapshot.status}</Badge>
+              <StatusPlate
+                tone={statusPlateToneFromLiveStatus(snapshot.status)}
+                label={snapshot.status}
+                live
+              />
             ) : (
-              <Badge>UNKNOWN</Badge>
+              <StatusPlate tone="neutral" label="UNKNOWN" live={false} />
             )
           }
         />
@@ -134,20 +125,11 @@ export function LiveModePanel() {
             </Button>
           </div>
           {snapshot ? (
-            <dl className="live-mode-panel__meta">
-              <div>
-                <dt>Favorites Sync</dt>
-                <dd className="numeric">{snapshot.favoriteCount}</dd>
-              </div>
-              <div>
-                <dt>Active Leases</dt>
-                <dd className="numeric">{snapshot.strategyLeaseCount}</dd>
-              </div>
-              <div>
-                <dt>Intervals</dt>
-                <dd className="numeric">{snapshot.analysisIntervals.join(', ') || '—'}</dd>
-              </div>
-            </dl>
+            <div className="live-mode-panel__meta">
+              <StatTile label="Favorites Sync" value={snapshot.favoriteCount} />
+              <StatTile label="Active Leases" value={snapshot.strategyLeaseCount} />
+              <StatTile label="Intervals" value={snapshot.analysisIntervals.join(', ') || '—'} />
+            </div>
           ) : null}
           {snapshot?.lastError ? (
             <p className="live-mode-panel__error" role="alert">
