@@ -38,6 +38,8 @@ const STATUS_OPTIONS: Array<BacktestFilters['status']> = [
   'cancelled',
 ];
 const COMPARE_LIMIT = 2;
+/** Stable default client — creating per render re-triggers the list useEffect. */
+const defaultBacktestApi = createBacktestApiClient();
 
 function formatCreatedAt(iso: string): string {
   return new Intl.DateTimeFormat('ru-RU', {
@@ -200,7 +202,7 @@ function RunDetailPanel(props: { item: BacktestRunSummary | null; compareCount: 
 }
 
 export function BacktestingPage(props: Props) {
-  const api = props.api ?? createBacktestApiClient();
+  const api = props.api ?? defaultBacktestApi;
   const [runs, setRuns] = useState<BacktestRunSummary[]>(() =>
     props.runs === undefined ? [] : [...props.runs],
   );
