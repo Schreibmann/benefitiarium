@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "projectId": "cd2220cd-28ba-4daa-bb8d-ea1054ae5e58",
+  "projectUrl": "https://superdesign.dev/teams/8168960e-73c1-4730-9c5f-758cd39f7071/projects/cd2220cd-28ba-4daa-bb8d-ea1054ae5e58",
+  "targets": {
+    "/app": {
+      "title": "Overview",
+      "baselineDraftId": "61ec1cc6-fb96-45df-aa88-29973cd95de2",
+      "activeDraftId": "30d21f5a-7db2-430a-99b2-fc31798a1fa5",
+      "previewUrl": "https://p.superdesign.dev/draft/30d21f5a-7db2-430a-99b2-fc31798a1fa5",
+      "designDirection": "Evangelion Modern — Live first, favorites, compact onboarding, no static health theatre",
+      "contextFiles": [
+        ".superdesign/design-system.md",
+        "apps/web/src/shared/styles/tokens.css",
+        "apps/web/src/widgets/app-shell/AppShell.tsx",
+        "apps/web/src/widgets/app-shell/AppSidebar.tsx",
+        "apps/web/src/widgets/app-shell/AppTopbar.tsx",
+        "apps/web/src/widgets/app-shell/app-shell.css",
+        "apps/web/src/widgets/app-shell/nav-items.ts",
+        "apps/web/src/pages/dashboard/DashboardOverviewPage.tsx",
+        "apps/web/src/pages/dashboard/dashboard-overview.css",
+        "apps/web/src/features/live/LiveModePanel.tsx",
+        "apps/web/src/features/live/live-mode-panel.css",
+        "apps/web/src/features/onboarding/OnboardingChecklist.tsx",
+        "apps/web/src/shared/ui/Button.tsx",
+        "apps/web/src/shared/ui/button.css",
+        "apps/web/src/shared/ui/Card.tsx",
+        "apps/web/src/shared/ui/card.css",
+        "apps/web/src/shared/ui/Badge.tsx",
+        "apps/web/src/shared/ui/EmptyState.tsx",
+        "apps/web/src/shared/ui/BrandMark.tsx",
+        "apps/web/src/shared/ui/MarketStatusBadge.tsx"
+      ]
+    }
+  }
+}

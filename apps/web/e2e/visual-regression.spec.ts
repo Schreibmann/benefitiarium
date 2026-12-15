@@ -189,7 +189,7 @@ test.describe('Visual regression (UI-017)', () => {
     await page.goto('/app');
     await assertTheme(page, 'dark');
     const overview = page.locator('.dash-overview');
-    await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
+    await expect(page.locator('#dash-overview-title')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
     await expect(page).toHaveScreenshot('dashboard-dark.png', {
       animations: 'disabled',
@@ -208,7 +208,7 @@ test.describe('Visual regression (UI-017)', () => {
     await page.goto('/app');
     await assertTheme(page, 'light');
     const overview = page.locator('.dash-overview');
-    await expect(page.getByRole('heading', { name: 'Обзор рынка' })).toBeVisible();
+    await expect(page.locator('#dash-overview-title')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Start Live' })).toBeVisible();
     await expect(page).toHaveScreenshot('dashboard-light.png', {
       animations: 'disabled',
@@ -216,5 +216,71 @@ test.describe('Visual regression (UI-017)', () => {
       mask: [page.locator('.dash-overview__date')],
     });
     await assertVarianceUnchanged(page, overview, testInfo, 'dashboard/light');
+  });
+
+  test('Dashboard overview dark mobile', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('dashboard-dark-mobile', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('dashboard-dark-mobile')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'dark');
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/app');
+    await assertTheme(page, 'dark');
+    await expect(page.locator('#dash-overview-title')).toBeVisible();
+    await expect(page).toHaveScreenshot('dashboard-dark-mobile.png', {
+      animations: 'disabled',
+      caret: 'hide',
+      mask: [page.locator('.dash-overview__date')],
+    });
+  });
+
+  test('Chart shell dark', async ({ page }, testInfo) => {
+    test.skip(
+      shouldSkipMissingBaseline('chart-dark', testInfo.config.updateSnapshots),
+      `Missing baseline ${snapshotFileName('chart-dark')}. Run: pnpm --filter @moex/web test:e2e:update-snapshots`,
+    );
+    await prepareStablePage(page, 'dark');
+    await page.route('**/api/v1/instruments/by-ticker/**', async (route: Route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          instrumentUid: 'uid-ng',
+          ticker: 'NG-12.26',
+          name: 'Natural Gas',
+          assetType: 'futures',
+        }),
+      });
+    });
+    await page.route('**/api/v1/instruments/futures**', async (route: Route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ families: [] }),
+      });
+    });
+    await page.route('**/api/v1/instruments/*/candles**', async (route: Route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+    });
+    await page.route('**/api/v1/instruments/*/indicators/**', async (route: Route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+    });
+    await page.goto('/charts/NG-12.26');
+    await assertTheme(page, 'dark');
+    const chart = page.locator('.price-chart');
+    await expect(chart).toBeVisible();
+    await expect(page).toHaveScreenshot('chart-dark.png', {
+      animations: 'disabled',
+      caret: 'hide',
+    });
   });
 });

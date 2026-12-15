@@ -17,3 +17,7 @@ test-results/
 apps/web/.variance/*
 !apps/web/.variance/baselines/
 !apps/web/.variance/baselines/**
+
+.superdesign/tmp/
+.superdesign/website/
+

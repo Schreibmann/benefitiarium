@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Badge } from '../../shared/ui/Badge.js';
 import { Button } from '../../shared/ui/Button.js';
 import { Card, CardBody, CardHeader } from '../../shared/ui/Card.js';
+import { StatTile } from '../../shared/ui/StatTile.js';
+import { StatusPlate, statusPlateToneFromLiveStatus } from '../../shared/ui/StatusPlate.js';
 import {
   createLiveApiClient,
   type FavoriteItem,
@@ -10,21 +12,6 @@ import {
 import './live-mode-panel.css';
 
 const api = createLiveApiClient();
-
-function statusTone(
-  status: LiveRuntimeSnapshot['status'],
-): 'neutral' | 'positive' | 'warning' | 'negative' {
-  if (status === 'RUNNING') {
-    return 'positive';
-  }
-  if (status === 'DEGRADED') {
-    return 'negative';
-  }
-  if (status === 'STARTING' || status === 'STOPPING') {
-    return 'warning';
-  }
-  return 'neutral';
-}
 
 function isLiveOn(snapshot: LiveRuntimeSnapshot | null): boolean {
   if (snapshot === null) {
@@ -103,67 +90,74 @@ export function LiveModePanel() {
   const transitioning = snapshot?.status === 'STARTING' || snapshot?.status === 'STOPPING';
 
   return (
-    <Card className="live-mode-panel">
-      <CardHeader
-        title="Live Mode"
-        action={
-          snapshot ? (
-            <Badge tone={statusTone(snapshot.status)}>{snapshot.status}</Badge>
-          ) : (
-            <Badge>UNKNOWN</Badge>
-          )
-        }
-      />
-      <CardBody>
-        <p className="live-mode-panel__hint">
-          Live берёт только фьючерсы из избранного T-Invest (GetFavorites). Меняйте список в
-          приложении брокера — при старте Live избранное синхронизируется автоматически. Live Mode ≠
-          realtime графика.
-        </p>
-        <div className="live-mode-panel__actions">
-          <Button
-            type="button"
-            size="sm"
-            variant={liveOn ? 'secondary' : 'primary'}
-            disabled={busy || transitioning}
-            onClick={() => {
-              void (liveOn ? onStop() : onStart());
-            }}
-          >
-            {liveOn ? 'Stop Live' : 'Start Live'}
-          </Button>
-        </div>
-        {snapshot ? (
-          <dl className="live-mode-panel__meta">
-            <div>
-              <dt>Futures favorites</dt>
-              <dd>{snapshot.favoriteCount}</dd>
+    <div className="live-mode-stack">
+      <Card className="live-mode-panel">
+        <CardHeader
+          title="Live Mode"
+          action={
+            snapshot ? (
+              <StatusPlate
+                tone={statusPlateToneFromLiveStatus(snapshot.status)}
+                label={snapshot.status}
+                live
+              />
+            ) : (
+              <StatusPlate tone="neutral" label="UNKNOWN" live={false} />
+            )
+          }
+        />
+        <CardBody>
+          <p className="live-mode-panel__hint">
+            Live берёт только фьючерсы из избранного T-Invest. Меняйте список в приложении брокера —
+            при старте Live избранное синхронизируется автоматически. Live Mode ≠ realtime графика.
+          </p>
+          <div className="live-mode-panel__actions">
+            <Button
+              type="button"
+              size="sm"
+              variant={liveOn ? 'secondary' : 'primary'}
+              disabled={busy || transitioning}
+              onClick={() => {
+                void (liveOn ? onStop() : onStart());
+              }}
+            >
+              {liveOn ? 'Stop Live' : 'Start Live'}
+            </Button>
+          </div>
+          {snapshot ? (
+            <div className="live-mode-panel__meta">
+              <StatTile label="Favorites Sync" value={snapshot.favoriteCount} />
+              <StatTile label="Active Leases" value={snapshot.strategyLeaseCount} />
+              <StatTile label="Intervals" value={snapshot.analysisIntervals.join(', ') || '—'} />
             </div>
-            <div>
-              <dt>STRATEGY leases</dt>
-              <dd>{snapshot.strategyLeaseCount}</dd>
-            </div>
-            <div>
-              <dt>Intervals</dt>
-              <dd>{snapshot.analysisIntervals.join(', ') || '—'}</dd>
-            </div>
-          </dl>
-        ) : null}
-        {snapshot?.lastError ? (
-          <p className="live-mode-panel__error">{snapshot.lastError}</p>
-        ) : null}
-        {error ? <p className="live-mode-panel__error">{error}</p> : null}
-
-        <details className="live-mode-panel__favorites">
-          <summary className="live-mode-panel__favorites-summary">
-            Избранное T-Invest (фьючерсы)
-            <span className="live-mode-panel__favorites-count">{favorites.length}</span>
-          </summary>
-          {favorites.length === 0 ? (
-            <p className="live-mode-panel__empty">
-              Нет фьючерсов в избранном брокера. Добавьте фьючерсы в приложении T-Invest, затем
-              запустите Live.
+          ) : null}
+          {snapshot?.lastError ? (
+            <p className="live-mode-panel__error" role="alert">
+              {snapshot.lastError}
             </p>
+          ) : null}
+          {error ? (
+            <p className="live-mode-panel__error" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </CardBody>
+      </Card>
+
+      <Card className="live-mode-panel live-mode-panel--favorites">
+        <CardHeader title="T-Invest Favorites" action={<Badge>{favorites.length} items</Badge>} />
+        <CardBody>
+          {favorites.length === 0 ? (
+            <div className="live-mode-panel__empty-block">
+              <p className="live-mode-panel__empty-title">Избранное брокера пусто</p>
+              <p className="live-mode-panel__empty">
+                Добавьте фьючерсы в приложении T-Invest, затем запустите Live. Синхронизация
+                происходит при старте.
+              </p>
+              <Button href="/app/market" variant="secondary" size="sm">
+                Открыть рынок
+              </Button>
+            </div>
           ) : (
             <ul className="live-mode-panel__list">
               {favorites.map((item) => (
@@ -173,13 +167,15 @@ export function LiveModePanel() {
                     <span className={dayChangeClassName(item.dayChangePct)}>
                       {formatDayChangePct(item.dayChangePct)}
                     </span>
-                  ) : null}
+                  ) : (
+                    <span className="live-mode-panel__day-change">—</span>
+                  )}
                 </li>
               ))}
             </ul>
           )}
-        </details>
-      </CardBody>
-    </Card>
+        </CardBody>
+      </Card>
+    </div>
   );
 }

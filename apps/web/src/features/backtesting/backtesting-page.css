@@ -110,26 +110,6 @@
   gap: var(--space-3);
 }
 
-.backtesting-page__metric {
-  padding: var(--space-3);
-  border: 1px dashed var(--border-subtle);
-  border-radius: var(--radius-card);
-}
-
-.backtesting-page__metric-label {
-  margin: 0 0 var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.backtesting-page__metric-value {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: var(--font-size-sm);
-}
-
 .backtesting-page__equity {
   min-height: 12rem;
   display: grid;
@@ -142,19 +122,6 @@
 .backtesting-page__progress {
   display: grid;
   gap: var(--space-2);
-}
-
-.backtesting-page__progress-track {
-  height: 0.5rem;
-  border-radius: 999px;
-  background: var(--bg-muted);
-  overflow: hidden;
-}
-
-.backtesting-page__progress-fill {
-  height: 100%;
-  width: 0;
-  background: var(--brand-primary);
 }
 
 @media (max-width: 1279px) {

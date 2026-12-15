@@ -1,17 +1,19 @@
 # Visual regression (UI-017)
 
-**Date:** 2026-12-03
+**Date:** 2026-12-15
 
-**Branch:** `cursor/ui-017-visual-regression`
+**Branch:** `cursor/evangelion-modern-ui`
 
 Source of truth: [`docs/benefitiarium_visual_concept.md`](../benefitiarium_visual_concept.md) §17 (UI-017) · §19–20.
 
 ## Scope
 
-| Surface            | Path   | Themes       | Viewport | VA subject id                       |
-| ------------------ | ------ | ------------ | -------- | ----------------------------------- |
-| Landing            | `/`    | Dark + Light | 1440×900 | `landing/dark`, `landing/light`     |
-| Dashboard overview | `/app` | Dark + Light | 1440×900 | `dashboard/dark`, `dashboard/light` |
+| Surface            | Path              | Themes       | Viewport | VA subject id                       |
+| ------------------ | ----------------- | ------------ | -------- | ----------------------------------- |
+| Landing            | `/`               | Dark + Light | 1440×900 | `landing/dark`, `landing/light`     |
+| Dashboard overview | `/app`            | Dark + Light | 1440×900 | `dashboard/dark`, `dashboard/light` |
+| Dashboard mobile   | `/app`            | Dark         | 375×812  | PNG only (`dashboard-dark-mobile`)  |
+| Chart shell        | `/charts/:ticker` | Dark         | 1440×900 | PNG only (`chart-dark`)             |
 
 Screenshots capture the first viewport (not full-page). Dashboard date is masked on the Playwright PNG path (changes daily). Live/favorites APIs are mocked to a stable STOPPED/empty state.
 

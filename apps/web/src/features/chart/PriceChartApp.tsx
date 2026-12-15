@@ -144,6 +144,7 @@ export function PriceChartApp(props: Props) {
     onTickerChange?.(ticker);
   }, [ticker, onTickerChange]);
   const [error, setError] = useState<string | null>(null);
+  const [overlayWarning, setOverlayWarning] = useState<string | null>(null);
   const [xWindow, setXWindow] = useState<ChartXWindow>({ start: -0.5, end: 0.5 });
   const [plotWidth, setPlotWidth] = useState(0);
   const plotRef = useRef<HTMLDivElement | null>(null);
@@ -164,13 +165,19 @@ export function PriceChartApp(props: Props) {
     async (lookedUp: InstrumentLookup, nextTimeframe: ChartTimeframe) => {
       const range = defaultRange(nextTimeframe);
       const vpRange = volumeProfileRange(nextTimeframe);
-      const [candleRows, pivotResponse, volumeResponse] = await Promise.all([
-        client.getCandles({
-          instrumentUid: lookedUp.instrumentUid,
-          interval: nextTimeframe,
-          from: range.from,
-          to: range.to,
-        }),
+      // Candles are required. Pivots / horizontal volume are overlays — their
+      // failure (e.g. History MD archive fetch) must not blank the chart.
+      const candleRows = await client.getCandles({
+        instrumentUid: lookedUp.instrumentUid,
+        interval: nextTimeframe,
+        from: range.from,
+        to: range.to,
+      });
+      setCandles(candleRows);
+      const sessionCandles = toSessionCandles(candleRows);
+
+      const overlayNotes: string[] = [];
+      const [pivotSettled, volumeSettled] = await Promise.allSettled([
         client.getFibonacciPivots({
           instrumentUid: lookedUp.instrumentUid,
           timeframe: nextTimeframe,
@@ -184,10 +191,22 @@ export function PriceChartApp(props: Props) {
           to: vpRange.to,
         }),
       ]);
-      setCandles(candleRows);
-      const sessionCandles = toSessionCandles(candleRows);
-      setPivots(toPivotSegments(pivotResponse, sessionCandles, nextTimeframe));
-      setHorizontalVolume(volumeResponse);
+
+      if (pivotSettled.status === 'fulfilled') {
+        setPivots(toPivotSegments(pivotSettled.value, sessionCandles, nextTimeframe));
+      } else {
+        setPivots([]);
+        overlayNotes.push('Fibonacci pivots unavailable');
+      }
+
+      if (volumeSettled.status === 'fulfilled') {
+        setHorizontalVolume(volumeSettled.value);
+      } else {
+        setHorizontalVolume(null);
+        overlayNotes.push('Horizontal volume unavailable (History MD archive)');
+      }
+
+      setOverlayWarning(overlayNotes.length > 0 ? overlayNotes.join(' · ') : null);
     },
   );
 
@@ -199,6 +218,7 @@ export function PriceChartApp(props: Props) {
     ) => {
       setLoading(true);
       setError(null);
+      setOverlayWarning(null);
       historyFallbackRequestedRef.current = false;
       try {
         const catalogContract = findContractInCatalog(
@@ -230,6 +250,7 @@ export function PriceChartApp(props: Props) {
         setCandles([]);
         setPivots([]);
         setHorizontalVolume(null);
+        setOverlayWarning(null);
         setError(err instanceof Error ? err.message : 'Failed to load chart data');
       } finally {
         setLoading(false);
@@ -599,6 +620,11 @@ export function PriceChartApp(props: Props) {
       {listRefreshing ? <p className="price-chart__meta">Updating futures list…</p> : null}
 
       {error ? <p className="price-chart__error">{error}</p> : null}
+      {overlayWarning !== null ? (
+        <p className="price-chart__warning" role="status">
+          {overlayWarning}
+        </p>
+      ) : null}
       {realtimeView.detail !== null && realtimeControl === 'manual' ? (
         <p
           className={realtimeView.kind === 'error' ? 'price-chart__error' : 'price-chart__warning'}
